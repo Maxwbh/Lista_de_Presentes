@@ -174,7 +174,7 @@
                                 <button type="button" onclick="setTheme('midnight')" aria-label="Tema Midnight" class="w-9 h-9 rounded-full bg-slate-950 border-2 border-indigo-400 shadow"></button>
                             </div>
                         </div>
-                        <a href="{% url 'logout' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm hover:bg-base-200 text-error/70 hover:text-error">
+                        <a href="{% url 'logout' %}" onclick="try { navigator.serviceWorker.controller.postMessage({type: 'LIMPAR_CACHE'}); } catch (e) {}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-base-200 text-error/70 hover:text-error">
                             <i class="bi bi-box-arrow-right text-xs"></i> Sair
                         </a>
                     </div>
@@ -290,7 +290,12 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/static/sw.js')
+                const tinhaControle = !!navigator.serviceWorker.controller;
+                // O registro antigo ficava em /static/ e não controlava as páginas
+                navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => {
+                    if (new URL(r.scope).pathname.startsWith('/static/')) r.unregister();
+                })).catch(() => {});
+                navigator.serviceWorker.register('/serviceworker.js', { scope: '/' })
                     .then(reg => {
                         reg.addEventListener('updatefound', () => {
                             const w = reg.installing;
@@ -307,7 +312,8 @@
                         initPushNotifications(reg);
                         {% endif %}
                     });
-                navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+                // Recarrega só quando uma versão nova substitui a anterior (não na primeira instalação)
+                navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControle) window.location.reload(); });
             });
         }
 
