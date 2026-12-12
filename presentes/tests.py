@@ -46,9 +46,8 @@ class ConviteGrupoFluxoTest(TestCase):
     def _dados_cadastro(self, email='novo@exemplo.com', username='novo'):
         return {
             'email': email,
-            'username': username,
-            'first_name': 'Novo',
-            'last_name': 'Usuario',
+            'nome': 'Novo Usuario',
+            'telefone': '(31) 99876-5432',
             'password1': 'SenhaForte!2026',
             'password2': 'SenhaForte!2026',
         }
@@ -1412,7 +1411,7 @@ class EmailsTest(TestCase):
 
         with self._enviar_apos_commit():
             self.client.post(reverse('registro'), {
-                'email': 'novo@exemplo.com', 'first_name': 'Bia', 'last_name': 'Souza', 'username': 'bia',
+                'email': 'novo@exemplo.com', 'nome': 'Bia Souza', 'telefone': '31998765432',
                 'password1': '1234', 'password2': '1234', 'avatar': 'avatar1',
             })
 
@@ -2885,8 +2884,8 @@ class PerfilESessaoTest(TestCase):
         self.client.force_login(self.usuario)
 
     def _dados(self, **extra):
-        dados = {'first_name': 'Novo', 'last_name': 'Nome', 'email': 'eu@exemplo.com', 'telefone': '',
-                 'username': 'eu', 'avatar': 'avatar-3'}
+        dados = {'nome': 'Novo Nome', 'email': 'eu@exemplo.com', 'telefone': '(31) 99876-5432',
+                 'avatar': 'avatar-3'}
         dados.update(extra)
         return dados
 
@@ -3254,8 +3253,8 @@ class SupabaseStorageTest(TestCase):
 
     def test_remover_foto_do_perfil_apaga_do_bucket(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
-        dados = {'first_name': 'Eu', 'last_name': 'Mesmo', 'email': 'eu@exemplo.com', 'telefone': '',
-                 'username': 'eu', 'avatar': 'avatar-1'}
+        dados = {'nome': 'Eu Mesmo', 'email': 'eu@exemplo.com', 'telefone': '(31) 99876-5432',
+                 'avatar': 'avatar-1'}
         with self.supabase.ativo():
             foto = SimpleUploadedFile('eu.png', self.png, content_type='image/png')
             self.client.post(reverse('editar_perfil'), {**dados, 'foto': foto})
@@ -3493,12 +3492,74 @@ class FormulariosNoCelularTest(TestCase):
 
     def test_cadastro_sem_nome_de_usuario(self):
         Usuario.objects.create_user(email='maria@outro.com', username='maria', password='x')
-        dados = {'email': 'maria@exemplo.com', 'first_name': 'Maria', 'last_name': 'Silva',
+        dados = {'email': 'maria@exemplo.com', 'nome': '  Maria  da Silva ', 'telefone': '+55 (31) 9 9876-5432',
                  'password1': 'SenhaForte!2026', 'password2': 'SenhaForte!2026'}
         self.assertNotContains(self.client.get(reverse('registro')), 'Nome de Usuário')
         resposta = self.client.post(reverse('registro'), dados)
         self.assertEqual(resposta.status_code, 302)
-        self.assertEqual(Usuario.objects.get(email='maria@exemplo.com').username, 'maria2')
+        maria = Usuario.objects.get(email='maria@exemplo.com')
+        self.assertEqual(maria.username, 'maria2')
+        self.assertEqual((maria.first_name, maria.last_name), ('Maria', 'da Silva'))
+        self.assertEqual(maria.telefone, '(31) 99876-5432')
+
+    def test_cadastro_pede_nome_email_e_telefone(self):
+        html = self.client.get(reverse('registro')).content.decode()
+        self.assertIn('name="nome"', html)
+        self.assertIn('name="telefone"', html)
+        self.assertNotIn('name="first_name"', html)
+        self.assertNotIn('name="last_name"', html)
+        self.assertNotIn('Sobrenome', html)
+
+    def test_telefone_opcional_mas_conferido_se_preenchido(self):
+        base = {'nome': 'Bia', 'password1': 'SenhaForte!2026', 'password2': 'SenhaForte!2026'}
+        for telefone in ('9876-5432', '(00) 99876-5432', '(31) 89876-5432', '(31) 99999-9999 99'):
+            with self.subTest(telefone=telefone):
+                resposta = self.client.post(reverse('registro'),
+                                            {**base, 'email': 'bia@exemplo.com', 'telefone': telefone})
+                self.assertEqual(resposta.status_code, 200)
+                self.assertIn('telefone', resposta.context['form'].errors)
+        self.assertFalse(Usuario.objects.filter(email='bia@exemplo.com').exists())
+        # Só o primeiro nome também vale; telefone em branco também
+        resposta = self.client.post(reverse('registro'), {**base, 'email': 'bia@exemplo.com', 'telefone': ''})
+        self.assertEqual(resposta.status_code, 302)
+        bia = Usuario.objects.get(email='bia@exemplo.com')
+        self.assertEqual((bia.first_name, bia.last_name, bia.telefone), ('Bia', '', ''))
+        self.client.logout()
+        self.client.post(reverse('registro'), {**base, 'email': 'bia2@exemplo.com', 'telefone': '(31) 3333-4444'})
+        self.assertEqual(Usuario.objects.get(email='bia2@exemplo.com').telefone, '(31) 3333-4444')
+
+    def test_telefone_aceita_como_as_pessoas_digitam(self):
+        from django import forms as dj_forms
+        from .forms import normalizar_telefone
+        for digitado, esperado in (('31998765432', '(31) 99876-5432'), ('(31) 99876-5432', '(31) 99876-5432'),
+                                   ('+55 31 99876 5432', '(31) 99876-5432'), ('031 99876-5432', '(31) 99876-5432'),
+                                   ('11 3333-4444', '(11) 3333-4444'), ('5511 3333 4444', '(11) 3333-4444')):
+            with self.subTest(digitado=digitado):
+                self.assertEqual(normalizar_telefone(digitado), esperado)
+        for errado in ('', '123', '(20) 99876-5432', '(31) 9876-5432', '(31) 88765-4321', '(31) 99999-9999'):
+            with self.subTest(errado=errado):
+                with self.assertRaises(dj_forms.ValidationError):
+                    normalizar_telefone(errado)
+
+    def test_perfil_com_nome_em_um_campo_e_sem_usuario(self):
+        eu = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x',
+                                         first_name='Ana', last_name='Maria Souza', telefone='31998765432')
+        self.client.force_login(eu)
+        html = self.client.get(reverse('editar_perfil')).content.decode()
+        self.assertIn('value="Ana Maria Souza"', html)
+        self.assertIn('value="(31) 99876-5432"', html)
+        self.assertNotIn('name="username"', html)
+        self.assertNotIn('Sobrenome', html)
+        resposta = self.client.post(reverse('editar_perfil'),
+                                    {'nome': 'Ana Souza', 'email': 'eu@exemplo.com', 'telefone': '123'})
+        self.assertIn('telefone', resposta.context['form'].errors)
+        self.client.post(reverse('editar_perfil'), {'nome': 'Ana Souza', 'email': 'eu@exemplo.com', 'telefone': ''})
+        eu.refresh_from_db()
+        self.assertEqual(eu.telefone, '')
+        self.client.post(reverse('editar_perfil'),
+                         {'nome': 'Ana Souza', 'email': 'eu@exemplo.com', 'telefone': '31 3333 4444'})
+        eu.refresh_from_db()
+        self.assertEqual((eu.first_name, eu.last_name, eu.telefone, eu.username), ('Ana', 'Souza', '(31) 3333-4444', 'eu'))
 
     def test_preco_aceita_virgula(self):
         from .forms import PresenteForm
@@ -3515,7 +3576,7 @@ class FormulariosNoCelularTest(TestCase):
         self.assertIn('autocomplete="email"', login)
         self.assertIn('autocomplete="current-password"', login)
         cadastro = self.client.get(reverse('registro')).content.decode()
-        for valor in ('given-name', 'family-name', 'new-password'):
+        for valor in ('name', 'tel', 'new-password'):
             self.assertIn(f'autocomplete="{valor}"', cadastro)
 
     def test_formato_em_reais(self):
