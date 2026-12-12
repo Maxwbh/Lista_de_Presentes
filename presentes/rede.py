@@ -82,8 +82,7 @@ def _conferir_redirecionamento(resposta, *args, **kwargs):
     return resposta
 
 
-def obter(url, **kwargs):
-    """requests.get com o destino e cada redirecionamento validados."""
+def _requisitar(funcao, url, **kwargs):
     validar_destino(url)
     hooks = dict(kwargs.pop('hooks', None) or {})
     existentes = hooks.get('response') or []
@@ -91,7 +90,17 @@ def obter(url, **kwargs):
         existentes = [existentes]
     hooks['response'] = [_conferir_redirecionamento, *existentes]
     timeout = kwargs.pop('timeout', 15)
-    return requests.get(url, hooks=hooks, timeout=timeout, **kwargs)
+    return funcao(url, hooks=hooks, timeout=timeout, **kwargs)
+
+
+def obter(url, **kwargs):
+    """requests.get com o destino e cada redirecionamento validados."""
+    return _requisitar(requests.get, url, **kwargs)
+
+
+def postar(url, **kwargs):
+    """requests.post com o destino e cada redirecionamento validados."""
+    return _requisitar(requests.post, url, **kwargs)
 
 
 def identificar_imagem(dados):

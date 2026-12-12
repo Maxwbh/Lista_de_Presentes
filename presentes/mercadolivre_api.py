@@ -389,6 +389,10 @@ def buscar_produto(url, avisos=None):
                 # 'No winners found': o produto de catalogo nao tem oferta
                 # ativa na API, e o anuncio (/items) e bloqueado para terceiros
                 avisos.append('sem_ofertas')
+            elif avisos is not None and 'HTTP 403' in str(e):
+                # Desde 23/11/2026 a API recusa /products/{id}/items para apps
+                # nao certificados (PolicyAgent, PA_UNAUTHORIZED_RESULT_FROM_POLICIES)
+                avisos.append('preco_bloqueado')
     if preco is None:
         preco = (produto.get('buy_box_winner') or {}).get('price')
 

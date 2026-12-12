@@ -2290,8 +2290,119 @@ class MercadoLivreSemOfertaTest(TestCase):
                          'Kit Hama Beads 28000 peças')
         self.assertEqual(_escolher_titulo(None, 'Carrinho De Feira'), 'Carrinho De Feira')
 
+    def test_preco_recusado_pela_api_avisa_e_nao_abre_issue(self):
+        """Issue #60: desde 23/11 a API responde 403 (PolicyAgent) no preço do catálogo."""
+        MercadoLivreToken.objects.create(access_token='t', refresh_token='r',
+                                         expira_em=timezone.now() + timedelta(hours=1))
+        recusa = {'status': 403, 'message': 'At least one policy returned UNAUTHORIZED.',
+                  'code': 'PA_UNAUTHORIZED_RESULT_FROM_POLICIES', 'blocked_by': 'PolicyAgent'}
+        rotas = {
+            '/items/MLB6464323148/description': (200, {'plain_text': 'Lavadora de Alta Pressão 1600 PSI'}),
+            '/products/MLB52919694/items': (403, recusa),
+            '/products/MLB52919694': (200, {'name': 'Lavadora de Alta Pressão LAP-01',
+                                            'pictures': [{'url': 'https://http2.mlstatic.com/l.jpg'}]}),
+        }
+        with self._get(rotas), mock.patch('presentes.github_helper.criar_issue_erro_geral') as issue:
+            resultado = ScraperFactory.extract_product_info(self.URL)
+        self.assertTrue(resultado['success'])
+        self.assertIsNone(resultado['preco'])
+        self.assertEqual(resultado['imagem_url'], 'https://http2.mlstatic.com/l.jpg')
+        self.assertIn('deixou de informar o preço', resultado['aviso'])
+        issue.assert_not_called()
 
-SVG_COM_SCRIPT = b'<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'
+
+class LojasDasIssuesTest(TestCase):
+    """Issues #68 (Shopee), #69 (Renner) e #70 (Carolina Etz, loja Dizy Commerce)."""
+
+    def _pagina(self, html, url):
+        resposta = mock.Mock(url=url, content=html.encode(), status_code=200)
+        resposta.raise_for_status.return_value = None
+        return resposta
+
+    def test_renner_moeda_escrita_como_simbolo(self):
+        url = 'https://www.lojasrenner.com.br/p/-/A-931260505-br.lr?sku=931260548'
+        html = ('<html><head><title>Pijama Curto em Ribana Roxo</title>'
+                '<meta property="og:title" content="Pijama Curto em Ribana Roxo">'
+                '<meta property="og:image" content="https://img.lojasrenner.com.br/item/931260548/large/3.jpg">'
+                '<meta property="og:price:amount" content="105.900000"/>'
+                '<meta property="og:price:currency" content="R$"/></head><body></body></html>')
+        with mock.patch('presentes.scrapers.requests.get', return_value=self._pagina(html, url)), \
+                mock.patch('presentes.github_helper.criar_issue_erro_geral') as issue:
+            resultado = ScraperFactory.extract_product_info(url)
+        self.assertTrue(resultado['success'])
+        self.assertEqual(resultado['preco'], 105.9)
+        issue.assert_not_called()
+
+    def test_preco_com_casas_decimais_extras(self):
+        from .precos import converter_preco
+        self.assertEqual(converter_preco('105.900000'), 105.9)
+        self.assertEqual(converter_preco('2999,0000'), 2999.0)
+        # 3 dígitos depois do separador continua sendo milhar
+        self.assertEqual(converter_preco('1.371'), 1371.0)
+
+    def test_loja_dizy_le_pela_api_da_loja(self):
+        url = 'https://carolinaetz.com.br/conjunto-karine-nila-marinho-sideral-40818-1235r-700.html#size=5436'
+        html = ('<html><head><title>Carregando…</title><script src="/api/tenant.js"></script>'
+                '<script type="module" src="/assets/index-x.js"></script></head>'
+                '<body><div id="root">Carregando…</div></body></html>')
+        dados = {'data': {'products': {'items': [{
+            'name': 'CONJUNTO KARINE NILA - MARINHO SIDERAL',
+            'price_range': {'minimum_price': {'final_price': {'value': 148, 'currency': 'BRL'}}},
+            'image': {'url': 'https://cdnlojas.dizycommerce.com.br/lojas/carolinaetz/k.jpg'},
+            'small_image': {'url': 'https://cdnlojas.dizycommerce.com.br/lojas/carolinaetz/k-p.jpg'},
+        }]}}}
+        api = mock.Mock(status_code=200)
+        api.raise_for_status.return_value = None
+        api.json.return_value = dados
+        with mock.patch('presentes.scrapers.requests.get', return_value=self._pagina(html, url)), \
+                mock.patch('presentes.rede.requests.post', return_value=api) as post, \
+                mock.patch('presentes.github_helper.criar_issue_erro_geral') as issue:
+            resultado = ScraperFactory.extract_product_info(url)
+        self.assertTrue(resultado['success'])
+        self.assertEqual(resultado['titulo'], 'CONJUNTO KARINE NILA - MARINHO SIDERAL')
+        self.assertEqual(resultado['preco'], 148.0)
+        self.assertEqual(resultado['imagem_url'], 'https://cdnlojas.dizycommerce.com.br/lojas/carolinaetz/k.jpg')
+        self.assertEqual(post.call_args[0][0], 'https://carolinaetz.com.br/api/magento/graphql')
+        self.assertEqual(post.call_args[1]['json']['variables'],
+                         {'chave': 'conjunto-karine-nila-marinho-sideral-40818-1235r-700'})
+        issue.assert_not_called()
+
+    def test_loja_dizy_sem_o_produto_nao_usa_carregando_como_titulo(self):
+        url = 'https://carolinaetz.com.br/nao-existe.html'
+        html = '<html><head><title>Carregando…</title><script src="/api/tenant.js"></script></head></html>'
+        api = mock.Mock(status_code=200)
+        api.raise_for_status.return_value = None
+        api.json.return_value = {'data': {'products': {'items': []}}}
+        with mock.patch('presentes.scrapers.requests.get', return_value=self._pagina(html, url)), \
+                mock.patch('presentes.rede.requests.post', return_value=api), \
+                mock.patch('presentes.github_helper.criar_issue_falha_scraping', return_value=None):
+            resultado = ScraperFactory.extract_product_info(url)
+        self.assertFalse(resultado['success'])
+        self.assertEqual(resultado['error_type'], 'parsing')
+
+    def test_shopee_link_curto_avisa_sem_abrir_issue(self):
+        with mock.patch('presentes.scrapers.requests.get') as get, \
+                mock.patch('presentes.github_helper.criar_issue_falha_scraping') as issue:
+            resultado = ScraperFactory.extract_product_info('https://br.shp.ee/pP1wpDyJ')
+        self.assertFalse(resultado['success'])
+        self.assertEqual(resultado['error_type'], 'blocked')
+        get.assert_not_called()
+        issue.assert_not_called()
+
+    def test_shopee_link_com_nome_usa_o_nome(self):
+        url = 'https://shopee.com.br/Fone-de-Ouvido-Bluetooth-TWS-Sem-Fio-i.123456.7891011?sp_atk=abc'
+        with mock.patch('presentes.scrapers.requests.get') as get, \
+                mock.patch('presentes.github_helper.criar_issue_erro_geral') as issue:
+            resultado = ScraperFactory.extract_product_info(url)
+        self.assertTrue(resultado['success'])
+        self.assertEqual(resultado['titulo'], 'Fone de Ouvido Bluetooth TWS Sem Fio')
+        self.assertIsNone(resultado['preco'])
+        self.assertIn('Shopee', resultado['aviso'])
+        get.assert_not_called()
+        issue.assert_not_called()
+
+
+SVG_COM_SCRIPT =b'<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'
 
 
 def _resolver_para(ip):

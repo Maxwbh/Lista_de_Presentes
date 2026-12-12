@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from urllib.parse import urlparse
 
 from .precos import converter_preco
-from .rede import obter, DestinoBloqueado
+from .rede import obter, postar, DestinoBloqueado
 
 logger = logging.getLogger(__name__)
 
@@ -240,12 +240,17 @@ class BaseScraper:
 
     @staticmethod
     def moeda_da_pagina(soup):
-        """Moeda do preco informada nas meta tags (ex.: 'USD'), ou None"""
+        """Moeda do preco informada nas meta tags (ex.: 'USD'), ou None.
+
+        Algumas lojas escrevem o simbolo em vez do codigo (Renner:
+        og:price:currency = 'R$'); real vira sempre 'BRL'.
+        """
         for atributos in ({'property': 'product:price:currency'}, {'property': 'og:price:currency'},
                           {'itemprop': 'priceCurrency'}):
             meta = soup.find('meta', attrs=atributos)
             if meta and meta.get('content'):
-                return meta['content'].strip().upper()
+                moeda = meta['content'].strip().upper()
+                return 'BRL' if moeda in ('R$', 'BRL', 'REAL', 'REAIS') else moeda
         return None
 
     def _produtos_json_ld(self, soup):
@@ -548,6 +553,12 @@ AVISO_ML_SEM_OFERTAS = (
 )
 
 
+AVISO_ML_PRECO_BLOQUEADO = (
+    'O Mercado Livre deixou de informar o preço dos produtos pela API oficial. '
+    'Confira a descrição e a foto e preencha o preço manualmente.'
+)
+
+
 class MercadoLivreScraper(BaseScraper):
     """Scraper específico para Mercado Livre"""
 
@@ -571,6 +582,8 @@ class MercadoLivreScraper(BaseScraper):
                     self.aviso = AVISO_ML_LIMITE_DE_CONSULTAS
                 elif not resultado[1] and 'sem_ofertas' in avisos:
                     self.aviso = AVISO_ML_SEM_OFERTAS
+                elif not resultado[1] and 'preco_bloqueado' in avisos:
+                    self.aviso = AVISO_ML_PRECO_BLOQUEADO
                 elif not resultado[1] and not resultado[2]:
                     self.aviso = AVISO_ML_FORA_DO_CATALOGO
                 return resultado
@@ -742,8 +755,79 @@ class DecathlonScraper(BaseScraper):
         return (titulo.strip()[:200], preco, imagem_url)
 
 
+AVISO_SHOPEE = (
+    'A Shopee não permite a leitura automática do preço e da foto. '
+    'Confira a descrição e preencha o preço e a foto manualmente.'
+)
+
+
+class ShopeeScraper(BaseScraper):
+    """
+    Shopee: a página não traz os dados do produto no HTML (tudo é montado no
+    navegador) e a consulta interna exige assinaturas anti-robô. Sem como ler
+    a página, usa o nome que vem no próprio link, quando houver
+    (shopee.com.br/Nome-do-Produto-i.123.456); links curtos (shp.ee) e
+    /product/<loja>/<item> não têm o nome.
+    """
+
+    def extract(self, url):
+        from urllib.parse import unquote
+        caminho = unquote(urlparse(url).path).strip('/')
+        nome = re.match(r'^(.+)-i\.\d+\.\d+$', caminho.rsplit('/', 1)[-1])
+        titulo = ' '.join(nome.group(1).replace('-', ' ').split())[:200] if nome else None
+        if not titulo:
+            logger.info(f"Shopee sem nome do produto no link: {url}")
+            raise BlockedError("A Shopee não permite a leitura automática dos produtos", url)
+        logger.info(f"Shopee: título pelo link ({titulo[:60]}); preço e foto manuais")
+        self.aviso = AVISO_SHOPEE
+        return (titulo, None, None)
+
+
+# Lojas Dizy Commerce (Magento sem HTML no servidor; ex.: Carolina Etz): a
+# página só mostra "Carregando…" e carrega /api/tenant.js antes do app
+MARCADOR_LOJA_DIZY = '/api/tenant.js'
+CONSULTA_PRODUTO_DIZY = (
+    'query Produto($chave: String) { products(filter: {url_key: {eq: $chave}}) '
+    '{ items { name price_range { minimum_price { final_price { value currency } } } '
+    'image { url } small_image { url } } } }'
+)
+
+
 class GenericScraper(BaseScraper):
     """Scraper genérico para qualquer loja"""
+
+    def _produto_dizy(self, url):
+        """
+        Produto de loja Dizy Commerce pela API GraphQL pública da própria loja
+        (a mesma que o site usa no navegador), buscando pela chave do link:
+        /conjunto-karine-nila-40818.html -> url_key 'conjunto-karine-nila-40818'.
+        Retorna (titulo, preco, imagem_url) ou None.
+        """
+        partes = urlparse(url)
+        chave = re.sub(r'\.html?$', '', partes.path.rstrip('/').rsplit('/', 1)[-1])
+        if not chave:
+            return None
+        try:
+            resposta = postar(
+                f'{partes.scheme}://{partes.netloc}/api/magento/graphql',
+                json={'query': CONSULTA_PRODUTO_DIZY, 'variables': {'chave': chave}},
+                headers={**self.headers, 'Accept': 'application/json'},
+                timeout=10,
+            )
+            resposta.raise_for_status()
+            itens = ((resposta.json().get('data') or {}).get('products') or {}).get('items') or []
+        except (requests.exceptions.RequestException, ValueError) as e:
+            logger.warning(f"Loja Dizy: falha na consulta do produto '{chave}': {e}")
+            return None
+        if not itens or not itens[0].get('name'):
+            logger.info(f"Loja Dizy: produto '{chave}' não encontrado")
+            return None
+        item = itens[0]
+        final = (((item.get('price_range') or {}).get('minimum_price') or {}).get('final_price') or {})
+        preco = converter_preco(str(final['value'])) if final.get('value') and final.get('currency') == 'BRL' else None
+        imagem = (item.get('image') or {}).get('url') or (item.get('small_image') or {}).get('url')
+        logger.info(f"Loja Dizy - Título: True, Preço: {preco}, Imagem: {bool(imagem)}")
+        return (item['name'].strip()[:200], preco, imagem)
 
     def extract(self, url):
         """
@@ -754,6 +838,13 @@ class GenericScraper(BaseScraper):
         """
         # get_soup() pode lancar NetworkError (propagamos)
         soup = self.get_soup(url)
+
+        if soup.find('script', src=MARCADOR_LOJA_DIZY):
+            produto = self._produto_dizy(url)
+            if produto:
+                return produto
+            # O título da página seria só "Carregando…"
+            raise ParsingError(f"Loja Dizy Commerce: produto não encontrado pela API da loja ({url})")
 
         titulo = None
         preco = None
@@ -905,6 +996,9 @@ class ScraperFactory:
         elif 'decathlon.com' in domain:
             logger.info(f"🏃 Usando DecathlonScraper para {domain}")
             return DecathlonScraper(), False
+        elif 'shopee.com' in domain or domain == 'shp.ee' or domain.endswith('.shp.ee'):
+            logger.info(f"🧡 Usando ShopeeScraper para {domain}")
+            return ShopeeScraper(), False
         else:
             logger.warning("=" * 80)
             logger.warning(f"⚠️  SITE NÃO MAPEADO: {domain}")
