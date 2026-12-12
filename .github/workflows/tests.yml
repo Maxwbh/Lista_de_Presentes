@@ -144,3 +144,59 @@ jobs:
           name: security-reports
           path: |
             bandit-report.json
+
+  deploy:
+    # Publica no Render pelo Deploy Hook depois que test, lint e security
+    # passam num push na main. O Auto-Deploy do painel do Render fica em Off.
+    # Mudança só de documentação (docs/** e arquivos .md) não publica.
+    needs: [test, lint, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-render
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar se há mudança fora da documentação
+        id: mudancas
+        env:
+          ANTES: ${{ github.event.before }}
+        run: |
+          if [ -z "$ANTES" ] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            echo "Sem commit anterior para comparar: publica."
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ARQUIVOS=$(git diff --name-only "$ANTES" "$GITHUB_SHA" | grep -vE '^docs/|\.md$' || true)
+          if [ -n "$ARQUIVOS" ]; then
+            echo "Arquivos que pedem deploy:"
+            echo "$ARQUIVOS"
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Só documentação mudou: sem deploy."
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Disparar deploy no Render
+        if: steps.mudancas.outputs.publicar == 'true'
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::Secret RENDER_DEPLOY_HOOK não configurado (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          # ref= publica exatamente o commit testado
+          HTTP=$(curl -sS -o resposta.json -w '%{http_code}' -X POST "${RENDER_DEPLOY_HOOK}&ref=${GITHUB_SHA}")
+          echo "HTTP $HTTP"
+          if [ "$HTTP" -lt 200 ] || [ "$HTTP" -ge 300 ]; then
+            echo "::error::O Render recusou o Deploy Hook (HTTP $HTTP)."
+            cat resposta.json || true
+            exit 1
+          fi
+          echo "Deploy enviado ao Render para o commit $GITHUB_SHA."
