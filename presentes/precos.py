@@ -19,7 +19,9 @@ def converter_preco(valor):
       - com ponto e virgula, o ultimo que aparece e o decimal ('1.371,60', '1,371.60');
       - so com um separador, ele e decimal quando tem 1 ou 2 digitos depois
         ('254,00', '254.0'); com 3 digitos depois, ou repetido, e de milhar
-        ('1.371', '1,371', '1.371.600').
+        ('1.371', '1,371', '1.371.600');
+      - com 4 ou mais digitos depois ele so pode ser decimal (milhar tem 3):
+        formato de maquina com casas extras, ex. Renner '105.900000'.
     """
     if valor is None or isinstance(valor, bool):
         return None
@@ -39,7 +41,7 @@ def converter_preco(valor):
     elif ',' in texto or '.' in texto:
         separador = ',' if ',' in texto else '.'
         partes = texto.split(separador)
-        if len(partes) == 2 and 1 <= len(partes[1]) <= 2:
+        if len(partes) == 2 and (1 <= len(partes[1]) <= 2 or len(partes[1]) >= 4):
             texto = f"{partes[0]}.{partes[1]}"
         else:
             texto = ''.join(partes)
