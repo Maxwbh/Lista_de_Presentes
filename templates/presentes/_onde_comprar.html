@@ -1,0 +1,104 @@
+{% load preco_tags %}
+{% comment %}
+Janela "Onde comprar" de um presente disponível: as ofertas das lojas (com o
+título do produto encontrado, para a pessoa conferir se é o mesmo item), o
+link cadastrado pelo dono, uma busca de preço quando não há loja e, no fim, o
+"Já comprei", que marca o presente como comprado. Só existe para presentes
+disponíveis: item comprado não oferece nada de compra.
+{% endcomment %}
+{% if presente.status == 'ATIVO' %}
+<dialog id="modalOndeComprar{{ presente.id }}" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box max-w-lg rounded-t-3xl sm:rounded-3xl p-0 overflow-hidden">
+        <div class="bg-gradient-to-r from-primary to-secondary text-white px-5 py-4 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <h3 class="font-bold text-base leading-snug line-clamp-2">{{ presente.descricao }}</h3>
+                <p class="text-xs text-white/90 mt-0.5">Para {{ presente.usuario.first_name }}{% if presente.preco %} · referência {{ presente.preco|reais }}{% endif %}</p>
+            </div>
+            <form method="dialog">
+                <button aria-label="Fechar" class="btn btn-ghost btn-circle text-white hover:bg-white/20 -mr-2 -mt-1">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="p-4 space-y-2.5 max-h-[65vh] overflow-y-auto">
+            {% with temp=presente.temperatura %}
+            {% if temp.codigo == 'quente' or temp.codigo == 'frio' %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold {{ temp.css }}">
+                <i class="bi {{ temp.icone }}"></i> {{ temp.label }}
+            </span>
+            {% endif %}
+            {% endwith %}
+
+            {% if presente.ofertas %}
+                <p class="text-xs text-base-content/70">
+                    <i class="bi bi-clock-history"></i>
+                    Preços conferidos em {{ presente.ofertas_conferidas_em|date:"d/m/Y" }}. Confirme o valor na loja.
+                </p>
+                {% for oferta in presente.ofertas %}
+                <div class="rounded-2xl p-3 border {% if oferta == presente.melhor_oferta %}border-success/50 bg-success/5{% else %}border-base-300/60{% endif %}">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        {% if oferta == presente.melhor_oferta %}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success text-success-content">
+                            <i class="bi bi-trophy-fill"></i> Melhor preço
+                        </span>
+                        {% endif %}
+                        <span class="font-semibold text-sm">{{ oferta.local_compra|loja_exibicao }}</span>
+                        {% if presente.url and oferta.url_compra == presente.url %}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-info/15 text-info">
+                            <i class="bi bi-link-45deg"></i> Link do presente
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% if oferta.titulo_produto %}
+                    <p class="text-sm text-base-content/80 line-clamp-2 mt-1">{{ oferta.titulo_produto }}</p>
+                    {% endif %}
+                    {% if oferta.preco_destoa %}
+                    <p class="text-xs text-warning font-semibold mt-1">
+                        <i class="bi bi-exclamation-triangle"></i> Preço muito diferente do de referência: confira se é o mesmo produto
+                    </p>
+                    {% endif %}
+                    <div class="flex items-center justify-between gap-3 mt-2">
+                        <span class="text-lg font-extrabold {% if oferta == presente.melhor_oferta %}text-success{% else %}text-base-content{% endif %}">
+                            {% if oferta.preco_sugerido %}{{ oferta.preco_sugerido|reais }}{% else %}Consultar preço{% endif %}
+                        </span>
+                        {% if oferta.url_compra %}
+                        <a href="{{ oferta.url_compra }}" target="_blank" rel="noopener noreferrer"
+                           class="btn rounded-xl gap-1.5 min-h-11 h-11 {% if oferta == presente.melhor_oferta %}btn-success{% else %}btn-ghost border border-base-300{% endif %}">
+                            Ir à loja <i class="bi bi-box-arrow-up-right text-xs"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-sm text-base-content/80">Ainda não encontramos lojas para este presente.</p>
+            {% endif %}
+
+            <div class="flex flex-col gap-2 pt-1">
+                {% if presente.url %}
+                <a href="{{ presente.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost border border-base-300 rounded-xl h-11 min-h-11 gap-2">
+                    <i class="bi bi-link-45deg"></i> Abrir o link que {{ presente.usuario.first_name }} cadastrou
+                </a>
+                {% endif %}
+                <a href="https://www.google.com/search?tbm=shop&amp;q={{ presente.descricao|urlencode }}" target="_blank" rel="noopener noreferrer"
+                   class="btn btn-ghost border border-base-300 rounded-xl h-11 min-h-11 gap-2">
+                    <i class="bi bi-search"></i> Procurar preço em outras lojas
+                </a>
+            </div>
+        </div>
+
+        <div class="border-t border-base-300/60 p-4 bg-base-200/40">
+            <form method="post" action="{% url 'marcar_comprado' presente.id %}"
+                  onsubmit="return confirm('Você já comprou &quot;{{ presente.descricao|truncatewords:8|escapejs }}&quot;?\n\nO presente será marcado como comprado para ninguém comprar em duplicidade.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary rounded-xl w-full h-12 min-h-12 gap-2">
+                    <i class="bi bi-bag-check"></i> Já comprei este presente
+                </button>
+            </form>
+            <p class="text-xs text-base-content/70 text-center mt-2">Use depois de comprar na loja.</p>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>fechar</button></form>
+</dialog>
+{% endif %}

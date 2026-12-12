@@ -1095,10 +1095,13 @@ def marcar_comprado_view(request, pk):
     messages.success(request, 'Presente marcado como comprado!')
 
     # Retornar para a página anterior (lista_usuarios se veio de lá)
-    referer = request.META.get('HTTP_REFERER')
-    if referer and 'usuarios' in referer:
-        return redirect('lista_usuarios')
-    return redirect('presentes_usuario', user_id=presente.usuario.id)
+    # Volta para a mesma lista, já no presente comprado (a página não sobe ao topo)
+    referer = request.META.get('HTTP_REFERER') or ''
+    if '/usuarios/' in referer:
+        destino = reverse('lista_usuarios')
+    else:
+        destino = reverse('presentes_usuario', args=[presente.usuario_id])
+    return redirect(f'{destino}#presente-{presente.pk}')
 
 @requer_grupo_ativo
 def notificacoes_view(request):

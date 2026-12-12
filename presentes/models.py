@@ -1,3 +1,6 @@
+from decimal import Decimal
+from functools import cached_property
+
 from django.db import models
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.utils import timezone
@@ -373,6 +376,40 @@ class Presente(VersaoImagemMixin, models.Model):
         elif self.imagem:
             return self.imagem.url
         return None
+
+    @cached_property
+    def ofertas(self):
+        """
+        Ofertas de lojas para mostrar ao comprador: sem repetir o mesmo produto
+        com o mesmo preço (o comparador e a loja trazem a mesma oferta) e
+        marcando as que têm preço muito diferente do de referência, que
+        costumam ser outro produto. Usa o prefetch de 'sugestoes' quando há.
+        """
+        vistas = set()
+        lista = []
+        referencia = self.preco
+        for sugestao in self.sugestoes.all():
+            titulo = (sugestao.titulo_produto or '').strip().lower()
+            chave = (titulo, sugestao.preco_sugerido)
+            if titulo and chave in vistas:
+                continue
+            vistas.add(chave)
+            preco = sugestao.preco_sugerido
+            sugestao.preco_destoa = bool(
+                referencia and preco and (preco < referencia * Decimal('0.5') or preco > referencia * 2)
+            )
+            lista.append(sugestao)
+        return lista
+
+    @cached_property
+    def melhor_oferta(self):
+        """A oferta mais barata com preço plausível (ignora as que destoam)."""
+        return next((o for o in self.ofertas if o.preco_sugerido and not o.preco_destoa), None)
+
+    @cached_property
+    def ofertas_conferidas_em(self):
+        datas = [o.data_busca for o in self.ofertas if o.data_busca]
+        return max(datas) if datas else None
 
     def registrar_preco(self, preco, loja='', fonte='sistema'):
         """Registra um ponto no histórico de preços (sem duplicar o último valor)."""

@@ -6,12 +6,12 @@
 <div class="max-w-lg mx-auto animate-slide-up">
     <div class="bg-base-100 rounded-3xl border border-base-300/40 shadow-sm overflow-hidden">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary text-primary-content text-center py-8 px-6 relative overflow-hidden">
+        <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary text-primary-content text-center py-5 sm:py-8 px-6 relative overflow-hidden">
             <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
             <div class="relative">
-                <i class="bi bi-person-plus-fill text-4xl mb-2 block"></i>
-                <h2 class="text-2xl font-extrabold tracking-tight">Criar Conta</h2>
-                <p class="mt-1 opacity-80 text-sm">Preencha seus dados para começar</p>
+                <i class="bi bi-person-plus-fill text-2xl sm:text-4xl mb-2 block"></i>
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Criar Conta</h2>
+                <p class="hidden sm:block mt-1 opacity-80 text-sm">Preencha seus dados para começar</p>
             </div>
         </div>
 
@@ -28,10 +28,72 @@
                     </div>
                 {% endif %}
 
+                <!-- Dados Pessoais -->
+                <div class="bg-base-200/40 rounded-2xl p-5 mb-5">
+                    <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-4 flex items-center gap-2">
+                        <i class="bi bi-person"></i> Dados Pessoais
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div class="form-control">
+                            <label class="label pb-1" for="{{ form.first_name.id_for_label }}">
+                                <span class="label-text font-semibold text-sm">Nome <span class="text-error">*</span></span>
+                            </label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<p class="text-error text-xs mt-1">{{ form.first_name.errors.0 }}</p>{% endif %}
+                        </div>
+                        <div class="form-control">
+                            <label class="label pb-1" for="{{ form.last_name.id_for_label }}">
+                                <span class="label-text font-semibold text-sm">Sobrenome <span class="text-error">*</span></span>
+                            </label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<p class="text-error text-xs mt-1">{{ form.last_name.errors.0 }}</p>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-control mb-3">
+                        <label class="label pb-1" for="{{ form.email.id_for_label }}">
+                            <span class="label-text font-semibold text-sm">Email <span class="text-error">*</span></span>
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<p class="text-error text-xs mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+                    </div>
+
+                </div>
+
+                <!-- Segurança -->
+                <div class="bg-base-200/40 rounded-2xl p-5 mb-6">
+                    <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-4 flex items-center gap-2">
+                        <i class="bi bi-shield-lock"></i> Segurança
+                    </h3>
+
+                    <div class="form-control mb-3">
+                        <label class="label pb-1" for="{{ form.password1.id_for_label }}">
+                            <span class="label-text font-semibold text-sm">Senha <span class="text-error">*</span></span>
+                        </label>
+                        {{ form.password1 }}
+                        <div class="h-1 bg-base-300 rounded-full mt-1.5 overflow-hidden">
+                            <div class="h-full w-0 transition-all duration-300 rounded-full" id="strength-bar"></div>
+                        </div>
+                        <label class="label pt-0.5">
+                            <span class="label-text-alt text-base-content/70 text-xs">Mínimo 4 caracteres (pode ser só números)</span>
+                        </label>
+                        {% if form.password1.errors %}<p class="text-error text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label class="label pb-1" for="{{ form.password2.id_for_label }}">
+                            <span class="label-text font-semibold text-sm">Confirmar Senha <span class="text-error">*</span></span>
+                        </label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}<p class="text-error text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
+                    </div>
+                </div>
+
                 <!-- Avatar / Foto -->
                 <div class="mb-6">
                     <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-3 flex items-center gap-2">
-                        <i class="bi bi-person-circle"></i> Sua foto ou avatar
+                        <i class="bi bi-person-circle"></i> Foto ou avatar <span class="normal-case font-semibold tracking-normal">(opcional)</span>
                     </h3>
 
                     <div class="flex items-center gap-5 mb-4">
@@ -90,75 +152,6 @@
                     {{ form.avatar }}
                 </div>
 
-                <!-- Dados Pessoais -->
-                <div class="bg-base-200/40 rounded-2xl p-5 mb-5">
-                    <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-4 flex items-center gap-2">
-                        <i class="bi bi-person"></i> Dados Pessoais
-                    </h3>
-
-                    <div class="grid grid-cols-2 gap-3 mb-3">
-                        <div class="form-control">
-                            <label class="label pb-1" for="{{ form.first_name.id_for_label }}">
-                                <span class="label-text font-semibold text-sm">Nome <span class="text-error">*</span></span>
-                            </label>
-                            {{ form.first_name }}
-                            {% if form.first_name.errors %}<p class="text-error text-xs mt-1">{{ form.first_name.errors.0 }}</p>{% endif %}
-                        </div>
-                        <div class="form-control">
-                            <label class="label pb-1" for="{{ form.last_name.id_for_label }}">
-                                <span class="label-text font-semibold text-sm">Sobrenome <span class="text-error">*</span></span>
-                            </label>
-                            {{ form.last_name }}
-                            {% if form.last_name.errors %}<p class="text-error text-xs mt-1">{{ form.last_name.errors.0 }}</p>{% endif %}
-                        </div>
-                    </div>
-
-                    <div class="form-control mb-3">
-                        <label class="label pb-1" for="{{ form.email.id_for_label }}">
-                            <span class="label-text font-semibold text-sm">Email <span class="text-error">*</span></span>
-                        </label>
-                        {{ form.email }}
-                        {% if form.email.errors %}<p class="text-error text-xs mt-1">{{ form.email.errors.0 }}</p>{% endif %}
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label pb-1" for="{{ form.username.id_for_label }}">
-                            <span class="label-text font-semibold text-sm">Nome de Usuário <span class="text-error">*</span></span>
-                        </label>
-                        {{ form.username }}
-                        {% if form.username.errors %}<p class="text-error text-xs mt-1">{{ form.username.errors.0 }}</p>{% endif %}
-                    </div>
-                </div>
-
-                <!-- Segurança -->
-                <div class="bg-base-200/40 rounded-2xl p-5 mb-6">
-                    <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-4 flex items-center gap-2">
-                        <i class="bi bi-shield-lock"></i> Segurança
-                    </h3>
-
-                    <div class="form-control mb-3">
-                        <label class="label pb-1" for="{{ form.password1.id_for_label }}">
-                            <span class="label-text font-semibold text-sm">Senha <span class="text-error">*</span></span>
-                        </label>
-                        {{ form.password1 }}
-                        <div class="h-1 bg-base-300 rounded-full mt-1.5 overflow-hidden">
-                            <div class="h-full w-0 transition-all duration-300 rounded-full" id="strength-bar"></div>
-                        </div>
-                        <label class="label pt-0.5">
-                            <span class="label-text-alt text-base-content/70 text-xs">Mínimo 4 caracteres (pode ser só números)</span>
-                        </label>
-                        {% if form.password1.errors %}<p class="text-error text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label pb-1" for="{{ form.password2.id_for_label }}">
-                            <span class="label-text font-semibold text-sm">Confirmar Senha <span class="text-error">*</span></span>
-                        </label>
-                        {{ form.password2 }}
-                        {% if form.password2.errors %}<p class="text-error text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
-                    </div>
-                </div>
-
                 <button type="submit" class="btn btn-primary w-full rounded-xl gap-2">
                     <i class="bi bi-check-circle"></i>
                     Criar Minha Conta
@@ -169,7 +162,7 @@
 
             <p class="text-center text-sm text-base-content/70">
                 Já tem conta?
-                <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="link link-primary font-bold no-underline hover:underline">Fazer Login</a>
+                <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="link link-primary font-bold no-underline hover:underline inline-block py-3">Fazer Login</a>
             </p>
         </div>
     </div>

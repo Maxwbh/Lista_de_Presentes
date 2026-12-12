@@ -4,36 +4,42 @@
 
 {% block content %}
 <!-- Header -->
-<div class="relative mb-6 md:mb-8 animate-fade-in bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl px-6 md:px-8 py-6 md:py-10 text-white overflow-hidden">
+<div class="relative mb-4 md:mb-8 animate-fade-in bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl px-5 md:px-8 py-4 md:py-10 text-white overflow-hidden">
     <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
-    <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
+    <div class="relative flex flex-row items-center gap-4 sm:gap-5">
         <!-- Imagem do grupo -->
-        <div class="shrink-0 w-16 h-16 sm:w-28 sm:h-28 rounded-2xl overflow-hidden ring-4 ring-white/30 shadow-lg bg-white/15 flex items-center justify-center">
+        <div class="shrink-0 w-14 h-14 sm:w-28 sm:h-28 rounded-2xl overflow-hidden ring-4 ring-white/30 shadow-lg bg-white/15 flex items-center justify-center">
             {% if grupo.tem_imagem %}
                 <img src="{{ grupo.get_imagem_url }}" alt="{{ grupo.nome }}" class="w-full h-full object-cover">
             {% else %}
-                <i class="bi bi-people-fill text-4xl text-white/70"></i>
+                <i class="bi bi-people-fill text-2xl sm:text-4xl text-white/70"></i>
             {% endif %}
         </div>
         <div class="min-w-0">
-            <p class="text-sm font-bold uppercase tracking-wider text-white/70 truncate">
+            <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/80 truncate">
                 <i class="bi bi-people"></i> {{ grupo.nome }}
             </p>
-            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+            <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight mt-0.5 sm:mt-1">
                 Bem-vindo, <span class="text-white/90">{{ user.first_name }}</span>!
             </h2>
-            <p class="text-white/70 mt-1">Aqui está o resumo da sua lista de presentes</p>
+            <p class="hidden sm:block text-white/80 mt-1">Aqui está o resumo da sua lista de presentes</p>
         </div>
     </div>
 </div>
 
+<!-- Atalho principal: ir escolher um presente para comprar -->
+<a href="{% url 'lista_usuarios' %}" class="btn btn-primary w-full h-14 min-h-14 rounded-2xl gap-2 mb-4 md:mb-8 text-base shadow-lg">
+    <i class="bi bi-bag-heart-fill text-xl"></i> Escolher um presente para comprar
+</a>
+
 <!-- Stats Cards -->
 <div class="grid grid-cols-3 gap-3 md:gap-6 mb-6 md:mb-8">
     <!-- Total Usuários -->
-    <div class="card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div class="relative card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
         <div class="card-body p-4 md:p-8 flex-row items-center justify-between">
             <div>
-                <p class="font-extrabold text-[10px] md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Membros</p>
+                <p class="font-extrabold text-xs md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Membros</p>
+                <a href="{% url 'grupos_lista' %}" class="absolute inset-0 rounded-3xl" aria-label="Ver os membros do grupo"></a>
                 <p class="text-2xl md:text-4xl font-bold text-primary mt-1">{{ total_usuarios }}</p>
             </div>
             <div class="hidden md:block bg-primary/10 p-4 rounded-2xl">
@@ -43,10 +49,11 @@
     </div>
 
     <!-- Meus Presentes Ativos -->
-    <div class="card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div class="relative card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
         <div class="card-body p-4 md:p-8 flex-row items-center justify-between">
             <div>
-                <p class="font-extrabold text-[10px] md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Meus presentes</p>
+                <p class="font-extrabold text-xs md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Meus presentes</p>
+                <a href="{% url 'meus_presentes' %}" class="absolute inset-0 rounded-3xl" aria-label="Ver a minha lista"></a>
                 <p class="text-2xl md:text-4xl font-bold text-success mt-1">{{ meus_presentes_ativos }}</p>
             </div>
             <div class="hidden md:block bg-success/10 p-4 rounded-2xl">
@@ -61,10 +68,11 @@
     </div>
 
     <!-- Presentes Disponíveis -->
-    <div class="card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div class="relative card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
         <div class="card-body p-4 md:p-8 flex-row items-center justify-between">
             <div>
-                <p class="font-extrabold text-[10px] md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Disponíveis</p>
+                <p class="font-extrabold text-xs md:text-sm uppercase tracking-wider text-base-content/70 leading-tight">Disponíveis</p>
+                <a href="{% url 'lista_usuarios' %}" class="absolute inset-0 rounded-3xl" aria-label="Ver os presentes disponíveis para comprar"></a>
                 <p class="text-2xl md:text-4xl font-bold text-warning mt-1">{{ presentes_nao_comprados }}</p>
             </div>
             <div class="hidden md:block bg-warning/10 p-4 rounded-2xl">
@@ -125,7 +133,7 @@
                     <ul class="space-y-2">
                         {% for presente in precos_em_queda %}
                         <li>
-                            <a href="{% url 'presentes_usuario' presente.usuario_id %}" class="flex items-center justify-between gap-2 text-sm hover:text-primary">
+                            <a href="{% url 'presentes_usuario' presente.usuario_id %}" class="flex items-center justify-between gap-2 text-sm py-2.5 hover:text-primary">
                                 <span class="truncate">{{ presente.descricao }} <span class="text-base-content/70">· {{ presente.usuario.first_name }}</span></span>
                                 <span class="badge badge-sm border-0 {{ presente.temperatura_atual.css }} shrink-0">{{ presente.temperatura_atual.variacao|floatformat:0 }}%</span>
                             </a>

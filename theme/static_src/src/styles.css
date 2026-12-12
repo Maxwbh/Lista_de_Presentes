@@ -138,3 +138,20 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * Celular: campos com fonte menor que 16px fazem o iPhone dar zoom ao tocar,
+ * e a pessoa precisa desfazer o zoom com os dedos. 16px evita isso.
+ */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Barra de navegação inferior: respeita a área do gesto do iPhone */
+.nav-inferior {
+  padding-bottom: env(safe-area-inset-bottom);
+}

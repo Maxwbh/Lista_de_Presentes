@@ -5,14 +5,14 @@
 
 {% block content %}
 <!-- Page Header -->
-<div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-8 mb-8 text-primary-content animate-fade-in relative overflow-hidden">
+<div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-5 sm:p-8 mb-4 sm:mb-8 text-primary-content animate-fade-in relative overflow-hidden">
     <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
     <div class="relative">
-        <h1 class="text-3xl font-extrabold flex items-center gap-3 tracking-tight">
+        <h1 class="text-2xl sm:text-3xl font-extrabold flex items-center gap-3 tracking-tight">
             <i class="bi bi-gift-fill"></i>
             Meus Presentes
         </h1>
-        <p class="mt-2 opacity-80 text-sm">Gerencie sua lista de desejos</p>
+        <p class="hidden sm:block mt-2 opacity-80 text-sm">Gerencie sua lista de desejos</p>
     </div>
 </div>
 
@@ -74,12 +74,12 @@
                 <!-- Status Badge -->
                 <div class="absolute top-3 right-3">
                     {% if presente.status == 'ATIVO' %}
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-success/90 text-white backdrop-blur-sm shadow">
-                            <i class="bi bi-check-circle text-[10px]"></i> Ativo
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-success/90 text-white backdrop-blur-sm shadow">
+                            <i class="bi bi-check-circle text-xs"></i> Ativo
                         </span>
                     {% else %}
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-base-content/60 text-white backdrop-blur-sm shadow">
-                            <i class="bi bi-bag-check text-[10px]"></i> Comprado
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-base-content/60 text-white backdrop-blur-sm shadow">
+                            <i class="bi bi-bag-check text-xs"></i> Comprado
                         </span>
                     {% endif %}
                 </div>
@@ -92,7 +92,7 @@
                     </span>
                     {% with temp=presente.temperatura %}
                     {% if temp.codigo == 'quente' or temp.codigo == 'frio' %}
-                    <span class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold bg-base-100/90 backdrop-blur-sm shadow {% if temp.codigo == 'quente' %}text-error{% else %}text-info{% endif %}" title="{{ temp.label }}">
+                    <span class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold bg-base-100/90 backdrop-blur-sm shadow {% if temp.codigo == 'quente' %}text-error{% else %}text-info{% endif %}" title="{{ temp.label }}">
                         <i class="bi {{ temp.icone }}"></i>
                     </span>
                     {% endif %}
@@ -124,11 +124,11 @@
                 {% if presente.sugestoes.count > 0 %}
                 <div class="bg-base-200/60 rounded-2xl p-3.5 mb-3 border border-primary/10">
                     <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-[11px] font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
                             <i class="bi bi-shop"></i> {{ presente.sugestoes.count }} Sugestões
                         </span>
                         {% if presente.sugestoes.count > 3 %}
-                        <a href="{% url 'ver_sugestoes' presente.id %}" class="text-[10px] font-bold text-primary hover:underline">
+                        <a href="{% url 'ver_sugestoes' presente.id %}" class="text-xs font-bold text-primary hover:underline">
                             Ver todas
                         </a>
                         {% endif %}
@@ -140,8 +140,8 @@
                             {% if sugestao.preco_sugerido %}R$ {{ sugestao.preco_sugerido }}{% else %}<span class="text-base-content/70">Consultar</span>{% endif %}
                         </span>
                         {% if sugestao.url_compra %}
-                        <a aria-label="Abrir a loja em nova aba" href="{{ sugestao.url_compra }}" target="_blank" class="ml-2 text-base-content/70 hover:text-primary transition-colors">
-                            <i class="bi bi-box-arrow-up-right text-[10px]"></i>
+                        <a aria-label="Abrir a loja em nova aba" href="{{ sugestao.url_compra }}" target="_blank" class="ml-1 -my-2 w-11 h-11 inline-flex items-center justify-center text-base-content/70 hover:text-primary transition-colors">
+                            <i class="bi bi-box-arrow-up-right text-xs"></i>
                         </a>
                         {% endif %}
                     </div>

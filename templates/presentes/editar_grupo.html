@@ -6,14 +6,14 @@
 {% block content %}
 <!-- Page Header -->
 <div class="max-w-2xl mx-auto">
-    <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-8 mb-6 text-primary-content animate-fade-in relative overflow-hidden">
+    <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-5 sm:p-8 mb-4 sm:mb-6 text-primary-content animate-fade-in relative overflow-hidden">
         <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
         <div class="relative">
-            <h1 class="text-2xl font-extrabold flex items-center gap-3 tracking-tight">
+            <h1 class="text-xl sm:text-2xl font-extrabold flex items-center gap-3 tracking-tight">
                 <i class="bi bi-pencil-square"></i>
                 Editar Grupo
             </h1>
-            <p class="mt-1.5 opacity-80 text-sm truncate">{{ grupo.nome }}</p>
+            <p class="hidden sm:block mt-1.5 opacity-80 text-sm truncate">{{ grupo.nome }}</p>
         </div>
     </div>
 </div>
@@ -112,7 +112,7 @@
         <div class="grid grid-cols-2 gap-4">
             <!-- Código de convite com copiar -->
             <div class="col-span-2 sm:col-span-1">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Código de Convite</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Código de Convite</p>
                 <div class="flex items-center gap-2">
                     <code class="bg-base-200 px-3 py-1.5 rounded-lg text-sm font-bold flex-1 truncate" id="codigo-convite">{{ grupo.codigo_convite }}</code>
                     <button aria-label="Copiar código" type="button" class="btn btn-ghost btn-sm btn-square rounded-lg" onclick="copiarCodigo(this)" title="Copiar código">
@@ -123,7 +123,7 @@
 
             <!-- Status -->
             <div>
-                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Status</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Status</p>
                 {% if grupo.ativo %}
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success">
                         <span class="w-1.5 h-1.5 rounded-full bg-success"></span> Ativo
@@ -137,13 +137,13 @@
 
             <!-- Membros -->
             <div>
-                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Membros</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Membros</p>
                 <p class="text-lg font-extrabold">{{ grupo.membros.count }}</p>
             </div>
 
             <!-- Criado em -->
             <div>
-                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Criado em</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-1.5">Criado em</p>
                 <p class="text-sm font-semibold text-base-content/70">{{ grupo.data_criacao|date:"d/m/Y H:i" }}</p>
             </div>
         </div>

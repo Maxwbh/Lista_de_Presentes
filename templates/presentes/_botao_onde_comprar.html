@@ -1,0 +1,7 @@
+{% comment %}Abre a janela "Onde comprar"; o "Já comprei" fica lá dentro, depois das lojas.{% endcomment %}
+{% if presente.status == 'ATIVO' %}
+<button type="button" class="btn btn-primary rounded-xl w-full h-11 min-h-11 gap-1.5 mt-auto px-2"
+        onclick="document.getElementById('modalOndeComprar{{ presente.id }}').showModal()">
+    <i class="bi bi-bag-heart"></i> Onde comprar
+</button>
+{% endif %}

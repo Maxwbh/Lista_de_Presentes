@@ -52,7 +52,7 @@
                 <div class="mb-2 text-base-content/70">
                     <i class="bi bi-flag-fill text-error w-6 inline-block"></i>
                     <strong>Status:</strong>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold {% if presente.status == 'ATIVO' %}bg-success text-success-content{% else %}bg-base-300 text-base-content/70{% endif %}">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold {% if presente.status == 'ATIVO' %}bg-success text-success-content{% else %}bg-base-300 text-base-content/70{% endif %}">
                         {{ presente.get_status_display }}
                     </span>
                 </div>
