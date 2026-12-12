@@ -53,9 +53,19 @@ class ConviteGrupoFluxoTest(TestCase):
             'password2': 'SenhaForte!2026',
         }
 
-    def test_convite_deslogado_redireciona_para_login_com_next(self):
+    def test_convite_deslogado_mostra_o_grupo_e_leva_o_next(self):
+        """Quem ainda não tem conta vê de que grupo é o convite antes de se cadastrar."""
+        dono = Usuario.objects.create_user(email='dono@exemplo.com', username='dono', password='x',
+                                           first_name='Maxwell')
+        GrupoMembro.objects.create(grupo=self.grupo, usuario=dono, e_mantenedor=True)
         resposta = self.client.get(self.url_convite)
-        self.assertRedirects(resposta, f"{reverse('login')}?next={self.url_convite}")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Familia Silva')
+        self.assertContains(resposta, 'Maxwell convidou você')
+        self.assertContains(resposta, '1 participante')
+        self.assertContains(resposta, f"{reverse('registro')}?next={self.url_convite}")
+        self.assertContains(resposta, f"{reverse('login')}?next={self.url_convite}")
+        self.assertFalse(GrupoMembro.objects.filter(grupo=self.grupo).exclude(usuario=dono).exists())
 
     def test_cadastro_respeita_next_e_consome_o_convite(self):
         """Regressao: o cadastro ignorava ?next=, jogava o usuario no dashboard
@@ -2946,10 +2956,16 @@ class InicioDoGrupoTest(TestCase):
         contexto = self.client.get(reverse('dashboard')).context
         self.assertEqual([p.descricao for p in contexto['precos_em_queda']], ['Fone'])
 
-    def test_como_funciona_aberto_so_para_quem_nao_tem_presentes(self):
-        self.assertRegex(self.client.get(reverse('dashboard')).content.decode(), r'<details[^>]*\bopen\b')
+    def test_boas_vindas_so_para_quem_nao_tem_presentes(self):
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertIn('Vamos começar?', html)
+        self.assertIn('Adicionar meu primeiro presente', html)
+        self.assertNotIn('Escolher um presente para comprar', html)
         self._presente(self.eu, 'Meu presente')
-        self.assertNotRegex(self.client.get(reverse('dashboard')).content.decode(), r'<details[^>]*\bopen\b')
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertNotIn('Vamos começar?', html)
+        self.assertIn('Escolher um presente para comprar', html)
+        self.assertNotRegex(html, r'<details[^>]*\bopen\b')
 
 
 class InterfaceTest(TestCase):
@@ -3466,6 +3482,7 @@ class FluxoDeCompraTest(TestCase):
         self.assertIn('class="relative h-36 sm:h-56 bg-base-200 overflow-hidden', html)
 
     def test_inicio_leva_direto_para_comprar(self):
+        Presente.objects.create(grupo=self.grupo, usuario=self.eu, descricao='Meu', preco=10)
         html = self.client.get(reverse('dashboard')).content.decode()
         self.assertIn('Escolher um presente para comprar', html)
         self.assertIn(f'href="{reverse("lista_usuarios")}" class="btn btn-primary w-full', html)
@@ -3506,3 +3523,83 @@ class FormulariosNoCelularTest(TestCase):
         self.assertEqual(reais(296.1), 'R$ 296,10')
         self.assertEqual(reais('1299.9'), 'R$ 1.299,90')
         self.assertEqual(reais(None), '')
+
+
+class CadastroDePresenteTest(TestCase):
+
+    def setUp(self):
+        self.grupo = Grupo.objects.create(nome='Familia')
+        self.eu = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x', first_name='Eu')
+        GrupoMembro.objects.create(grupo=self.grupo, usuario=self.eu)
+        self.eu.grupo_ativo = self.grupo
+        self.eu.save()
+        self.client.force_login(self.eu)
+        mock.patch('threading.Thread').start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_link_e_campos_na_mesma_tela(self):
+        html = self.client.get(reverse('adicionar_presente')).content.decode()
+        self.assertIn('Auto-Preenchimento Inteligente', html)
+        self.assertIn('id="btn-buscar-info"', html)
+        self.assertIn('name="descricao"', html)
+        self.assertIn('name="preco"', html)
+        self.assertNotIn('etapa-conferir', html)
+        self.assertNotIn('Etapa 1 de 2', html)
+        # Avisos na tela em vez de alert('...')
+        self.assertNotRegex(html, r"\balert\(['\"]")
+
+    def test_erro_de_validacao_volta_para_a_mesma_tela(self):
+        resposta = self.client.post(reverse('adicionar_presente'), {'descricao': 'Livro'})
+        self.assertEqual(resposta.status_code, 200)
+        html = resposta.content.decode()
+        self.assertIn('name="preco"', html)
+        self.assertNotIn('etapa-conferir', html)
+
+    def test_salvar_e_adicionar_outro(self):
+        resposta = self.client.post(reverse('adicionar_presente'),
+                                    {'descricao': 'Livro', 'preco': '39,90', 'depois': 'outro'})
+        self.assertRedirects(resposta, reverse('adicionar_presente'), fetch_redirect_response=False)
+        resposta = self.client.post(reverse('adicionar_presente'), {'descricao': 'Bola', 'preco': '10'})
+        self.assertRedirects(resposta, reverse('meus_presentes'), fetch_redirect_response=False)
+
+    def test_lista_atual_vai_para_o_aviso_de_repetido(self):
+        Presente.objects.create(grupo=self.grupo, usuario=self.eu, descricao='Livro Azul',
+                                url='https://loja.com.br/livro', preco=10)
+        html = self.client.get(reverse('adicionar_presente')).content.decode()
+        self.assertIn('id="meus-presentes-atuais"', html)
+        self.assertIn('"descricao": "livro azul"', html)
+        self.assertIn('https://loja.com.br/livro', html)
+
+
+class AppInstaladoTest(TestCase):
+    """O service worker fica na raiz para controlar as páginas, sem guardar dados logados."""
+
+    def test_service_worker_servido_na_raiz(self):
+        resposta = self.client.get('/serviceworker.js')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta['Content-Type'], 'application/javascript')
+        conteudo = resposta.content.decode()
+        self.assertIn("PAGINA_OFFLINE = '/offline/'", conteudo)
+        self.assertIn('LIMPAR_CACHE', conteudo)
+        # Páginas sempre da rede: nada de cache.put para navegação
+        self.assertNotIn("cache.put(request, responseToCache)", conteudo)
+
+    def test_registro_usa_o_escopo_da_raiz(self):
+        html = self.client.get(reverse('login')).content.decode()
+        self.assertIn("register('/serviceworker.js', { scope: '/' })", html)
+
+    def test_pagina_offline_sem_nada_externo(self):
+        resposta = self.client.get('/offline/')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Você está sem conexão')
+        self.assertNotContains(resposta, 'cdn.tailwindcss.com')
+        self.assertNotContains(resposta, 'fonts.googleapis.com')
+
+
+class ConviteDesativadoTest(TestCase):
+
+    def test_convite_de_grupo_desativado_para_visitante(self):
+        grupo = Grupo.objects.create(nome='Antigo', ativo=False)
+        resposta = self.client.get(reverse('convite_grupo', args=[grupo.codigo_convite]))
+        self.assertContains(resposta, 'Este convite não está mais ativo')
+        self.assertNotContains(resposta, 'Criar minha conta')

@@ -493,6 +493,9 @@ def adicionar_presente_view(request):
 
             messages.success(request, 'Presente adicionado com sucesso! As sugestões de preço serão buscadas em seguida.')
 
+            # "Salvar e adicionar outro": volta para um cadastro em branco
+            if request.POST.get('depois') == 'outro':
+                return redirect('adicionar_presente')
             return redirect('meus_presentes')
     else:
         # Vindo do compartilhamento pelo celular (/compartilhar/): ja preenche e busca
@@ -507,8 +510,23 @@ def adicionar_presente_view(request):
         return render(request, 'presentes/adicionar_presente.html', {
             'form': form,
             'buscar_automaticamente': 'url' in inicial,
+            'meus_presentes_atuais': _meus_presentes_atuais(request.user),
         })
-    return render(request, 'presentes/adicionar_presente.html', {'form': form})
+    return render(request, 'presentes/adicionar_presente.html', {
+        'form': form, 'meus_presentes_atuais': _meus_presentes_atuais(request.user),
+    })
+
+
+def _meus_presentes_atuais(usuario):
+    """Link e descrição dos presentes da pessoa no grupo, para avisar de repetição."""
+    return [
+        {'url': url or '', 'descricao': (descricao or '').strip().lower()}
+        for url, descricao in Presente.objects.filter(
+            usuario=usuario, grupo=usuario.grupo_ativo, status='ATIVO'
+        ).values_list('url', 'descricao')
+    ]
+
+
 
 @requer_grupo_ativo
 def editar_presente_view(request, pk):
@@ -1951,10 +1969,25 @@ def entrar_com_codigo_view(request):
     return redirect('convite_grupo', codigo=codigo)
 
 
-@login_required
 def convite_grupo_view(request, codigo):
-    """Aceita convite para entrar em um grupo"""
+    """Aceita convite para entrar em um grupo.
+
+    Quem ainda não entrou na conta vê primeiro de que grupo é o convite (nome,
+    quem convidou e quantos participam) e escolhe entre criar conta ou entrar;
+    o link segue no ?next= e, depois do cadastro/login, a pessoa entra no grupo.
+    """
     grupo = get_object_or_404(Grupo, codigo_convite=codigo)
+
+    if not request.user.is_authenticated:
+        convidou = (GrupoMembro.objects.filter(grupo=grupo, e_mantenedor=True)
+                    .select_related('usuario').defer('usuario__foto_base64')
+                    .order_by('data_entrada').first())
+        return render(request, 'presentes/convite.html', {
+            'grupo': grupo,
+            'convidou': convidou.usuario.first_name if convidou else '',
+            'participantes': GrupoMembro.objects.filter(grupo=grupo).count(),
+            'proximo': request.get_full_path(),
+        })
 
     # Verificar se grupo esta ativo
     if not grupo.ativo:

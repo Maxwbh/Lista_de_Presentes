@@ -107,7 +107,7 @@
                     <!-- Busca local (JS) -->
                     <label class="input input-bordered input-sm h-11 rounded-xl flex items-center gap-2 flex-1 min-w-0">
                         <i class="bi bi-search text-base-content/30"></i>
-                        <input type="text" id="search-global" aria-label="Buscar por nome ou produto" class="grow min-w-0 w-full border-0 outline-none bg-transparent" placeholder="Buscar por nome ou produto..." onkeyup="filtrarTudo()">
+                        <input type="text" id="search-global" aria-label="Buscar por nome ou produto" class="grow min-w-0 w-full border-0 outline-none focus:ring-0 bg-transparent" placeholder="Buscar por nome ou produto..." onkeyup="filtrarTudo()">
                     </label>
                     <!-- No celular os filtros ficam recolhidos para os presentes aparecerem logo -->
                     <button type="button" id="btn-filtros" class="btn btn-ghost btn-sm h-11 rounded-xl border border-base-300 gap-1.5 lg:hidden"
@@ -191,7 +191,7 @@
                             {% if usuario.presentes_list %}
                                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                                     {% for presente in usuario.presentes_list %}
-                                        <div data-presente-id="{{ presente.id }}" class="presente-membro bg-base-100 border border-base-300/40 rounded-2xl overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:-translate-y-0.5 flex flex-col {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-status="{{ presente.status }}">
+                                        <div data-presente-id="{{ presente.id }}" data-descricao="{{ presente.descricao|lower }}" class="presente-membro bg-base-100 border border-base-300/40 rounded-2xl overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:-translate-y-0.5 flex flex-col {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-status="{{ presente.status }}">
                                             <!-- Imagem limpa (nenhuma sobreposição de texto) -->
                                             <div class="relative presente-img-box bg-base-200">
                                                 {% if presente.tem_imagem %}
@@ -419,21 +419,34 @@
     function filtrarTudo() {
         const filter = (document.getElementById('search-global').value || '').toLowerCase().trim();
 
+        // Por membro: a busca vale para cada presente (antes valia para a
+        // lista inteira da pessoa e mostrava presentes que não batiam).
+        // O nome do membro também conta: buscar "Ana" mostra os presentes dela.
         let membrosVisiveis = 0;
         document.querySelectorAll('#usuarios-container .usuario-card').forEach(card => {
             const nome = (card.getAttribute('data-nome') || '').toLowerCase();
-            const presentes = (card.getAttribute('data-presentes') || '').toLowerCase();
-            const buscaOk = !filter || nome.includes(filter) || presentes.includes(filter);
-            card.style.display = buscaOk ? '' : 'none';
-            if (buscaOk) membrosVisiveis++;
-
-            // Filtrar os presentes dentro do card do membro pelo status
+            const nomeOk = !filter || nome.includes(filter);
+            let algumBate = false;
             let visiveisNoCard = 0;
             card.querySelectorAll('.presente-membro').forEach(p => {
-                const ok = combinaStatus(p.getAttribute('data-status'));
+                const bate = nomeOk || (p.getAttribute('data-descricao') || '').includes(filter);
+                if (bate) algumBate = true;
+                const ok = bate && combinaStatus(p.getAttribute('data-status'));
                 p.style.display = ok ? '' : 'none';
                 if (ok) visiveisNoCard++;
             });
+            const visivel = !filter || nomeOk || algumBate;
+            card.style.display = visivel ? '' : 'none';
+            if (visivel) membrosVisiveis++;
+            // Com busca, abre os membros que têm resultado
+            if (filter && visivel) {
+                const secao = card.querySelector('.presentes-section');
+                if (secao && secao.classList.contains('hidden')) {
+                    secao.classList.remove('hidden');
+                    const icone = card.querySelector('.expand-icon');
+                    if (icone) icone.classList.add('rotate-180');
+                }
+            }
             const vazio = card.querySelector('.status-vazio-membro');
             if (vazio) vazio.classList.toggle('hidden', visiveisNoCard !== 0);
         });
@@ -454,7 +467,41 @@
         const vazioProdutos = document.getElementById('busca-vazia-produtos');
         if (vazioMembros) vazioMembros.style.display = (filter && membrosVisiveis === 0) ? '' : 'none';
         if (vazioProdutos) vazioProdutos.style.display = (produtosVisiveis === 0) ? '' : 'none';
+        guardarEstado();
     }
+
+    // Guarda busca, filtro e rolagem nesta aba: ao voltar da loja ou de outra
+    // tela, a lista continua de onde a pessoa parou.
+    const CHAVE_ESTADO = 'lista-presentes-estado';
+    let restaurando = false;
+    function guardarEstado() {
+        if (restaurando) return;
+        try {
+            sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify({
+                busca: document.getElementById('search-global').value || '',
+                status: statusAtual,
+                rolagem: window.scrollY,
+            }));
+        } catch (e) {}
+    }
+    window.addEventListener('pagehide', guardarEstado);
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') guardarEstado();
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+        let estado = null;
+        try { estado = JSON.parse(sessionStorage.getItem(CHAVE_ESTADO) || 'null'); } catch (e) {}
+        if (!estado) return;
+        restaurando = true;
+        document.getElementById('search-global').value = estado.busca || '';
+        const pilula = document.querySelector('.status-pill[data-status="' + (estado.status || 'todos') + '"]');
+        if (pilula) filtrarStatus(estado.status, pilula); else filtrarTudo();
+        restaurando = false;
+        // Volta para o mesmo ponto (a não ser que venha de "Já comprei", que já leva ao presente)
+        if (!window.location.hash && estado.rolagem) {
+            window.scrollTo(0, estado.rolagem);
+        }
+    });
 
     // Mostra/esconde os filtros de ordem e preço no celular
     function alternarFiltros(botao) {

@@ -22,7 +22,7 @@
         {% csrf_token %}
 
         <!-- Auto-Preenchimento Inteligente (destaque LPII) -->
-        <div class="bg-primary/5 border border-primary/15 rounded-3xl p-6 mb-6">
+        <div class="bg-primary/5 border border-primary/15 rounded-3xl p-5 sm:p-6 mb-4 sm:mb-6">
             <div class="flex items-center gap-2 mb-1">
                 <i class="bi bi-stars text-primary animate-pulse"></i>
                 <h4 class="font-extrabold text-sm uppercase tracking-wider text-primary">Auto-Preenchimento Inteligente</h4>
@@ -42,7 +42,7 @@
                         </button>
                     </div>
                 </div>
-                <button class="btn btn-primary rounded-xl gap-2 shrink-0" type="button" id="btn-buscar-info" title="Buscar informações do produto">
+                <button class="btn btn-primary rounded-xl gap-2 shrink-0 h-12 min-h-12" type="button" id="btn-buscar-info" title="Buscar informações do produto">
                     <i class="bi bi-search"></i> Buscar Informações
                 </button>
             </div>
@@ -55,8 +55,11 @@
             {% endif %}
         </div>
 
-        <!-- Detalhes do Presente -->
-        <div class="bg-base-100 border border-base-300/40 rounded-3xl p-6 sm:p-8 mb-6">
+        <div id="aviso-repetido" role="alert" class="alert alert-warning rounded-2xl text-sm mb-4 hidden">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>Você já tem um presente parecido na sua lista. Confira antes de salvar.</span>
+        </div>
+        <div class="bg-base-100 border border-base-300/40 rounded-3xl p-5 sm:p-8 mb-4 sm:mb-6">
             <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-5 flex items-center gap-2">
                 <i class="bi bi-card-text"></i> Detalhes
             </h3>
@@ -95,7 +98,7 @@
         </div>
 
         <!-- Imagem -->
-        <div class="bg-base-100 border border-base-300/40 rounded-3xl p-6 sm:p-8 mb-6">
+        <div class="bg-base-100 border border-base-300/40 rounded-3xl p-5 sm:p-8 mb-4 sm:mb-6">
             <h3 class="font-extrabold text-sm uppercase tracking-wider text-base-content/70 mb-5 flex items-center gap-2">
                 <i class="bi bi-image"></i> Imagem
             </h3>
@@ -139,20 +142,25 @@
             {% if form.url_imagem.errors %}
                 <p class="text-error text-xs mt-2">{{ form.url_imagem.errors.0 }}</p>
             {% endif %}
+            <p id="aviso-imagem" role="alert" class="text-error text-sm mt-2 hidden"></p>
         </div>
 
         <!-- Actions -->
-        <div class="flex items-center justify-between gap-3 mb-4">
-            <a href="{% url 'meus_presentes' %}" class="btn btn-ghost rounded-xl gap-2 text-base-content/70">
-                <i class="bi bi-arrow-left"></i>
-                Cancelar
-            </a>
-            <button type="submit" class="btn btn-primary rounded-xl px-8 gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 mb-4">
+            <button type="submit" class="btn btn-primary rounded-xl px-8 gap-2 h-12 min-h-12 sm:order-3">
                 <i class="bi bi-check-circle"></i>
                 Adicionar Presente
             </button>
+            <button type="submit" name="depois" value="outro" class="btn btn-ghost border border-base-300 rounded-xl gap-2 h-12 min-h-12 sm:order-2">
+                <i class="bi bi-plus-lg"></i>
+                Salvar e adicionar outro
+            </button>
+            <a href="{% url 'meus_presentes' %}" class="btn btn-ghost rounded-xl gap-2 text-base-content/70 h-12 min-h-12 sm:order-1 sm:mr-auto">
+                Cancelar
+            </a>
         </div>
     </form>
+    {{ meus_presentes_atuais|json_script:"meus-presentes-atuais" }}
 </div>
 {% endblock %}
 
@@ -183,6 +191,24 @@
     // Link e valores preenchidos pela ultima busca de informacoes
     const valoresDaBusca = {};
 
+    // Avisos na própria tela (em vez de alert())
+    const avisoImagem = document.getElementById('aviso-imagem');
+    function avisarImagem(texto) {
+        avisoImagem.textContent = texto || '';
+        avisoImagem.classList.toggle('hidden', !texto);
+    }
+
+    // Aviso de presente repetido (mesmo link ou mesma descrição na sua lista)
+    let meusPresentes = [];
+    try { meusPresentes = JSON.parse(document.getElementById('meus-presentes-atuais').textContent); } catch (e) {}
+    const semEsquema = (u) => (u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    function verificarRepetido() {
+        const link = semEsquema(document.getElementById('{{ form.url.id_for_label }}').value);
+        const descricao = (document.getElementById('{{ form.descricao.id_for_label }}').value || '').trim().toLowerCase();
+        const repetido = meusPresentes.some(p => (link && semEsquema(p.url) === link) || (descricao && p.descricao === descricao));
+        document.getElementById('aviso-repetido').classList.toggle('hidden', !repetido);
+    }
+
     imageInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (file) {
@@ -197,9 +223,10 @@
     // Carregar imagem de URL
     async function loadImageFromUrl(url) {
         if (!url || !url.trim()) {
-            alert('Por favor, insira uma URL válida');
+            avisarImagem('Cole o endereço de uma imagem.');
             return;
         }
+        avisarImagem('');
 
         // Mostrar loading
         loadFromUrlBtn.innerHTML = '<span class="loading loading-spinner loading-sm"></span>';
@@ -235,7 +262,7 @@
 
         } catch (error) {
             console.error('Erro ao carregar imagem:', error);
-            alert('Erro ao carregar imagem da URL: ' + error.message + '\n\nTente fazer download da imagem e fazer upload direto.');
+            avisarImagem('Não foi possível carregar essa imagem. Salve a foto no aparelho e envie pelo botão acima.');
         } finally {
             // Restaurar botão
             loadFromUrlBtn.innerHTML = '<i class="bi bi-download"></i>';
@@ -344,6 +371,7 @@
     descricaoInput.addEventListener('input', function() {
         charCount.textContent = this.value.length;
     });
+    descricaoInput.addEventListener('blur', verificarRepetido);
 
     // Formatar input de preço
     const precoInput = document.getElementById('{{ form.preco.id_for_label }}');
@@ -410,10 +438,14 @@
         const url = urlProdutoInput.value.trim();
 
         if (!url) {
-            alert('Por favor, cole o link do produto primeiro');
+            loadingInfo.className = 'alert alert-warning mt-3 rounded-xl text-sm';
+            loadingInfo.innerHTML = '<i class="bi bi-info-circle"></i> Cole o link do produto primeiro.';
+            loadingInfo.style.display = 'flex';
             urlProdutoInput.focus();
             return;
         }
+        loadingInfo.className = 'alert alert-info mt-3 rounded-xl text-sm';
+        loadingInfo.innerHTML = '<i class="bi bi-hourglass-split"></i> Buscando informações do produto...';
 
         // Mostrar loading
         loadingInfo.style.display = 'flex';
@@ -444,9 +476,16 @@
             // mesmo que algo tenha sido digitado. Mesmo link buscado de novo:
             // so preenche o que estiver vazio ou ainda vier da busca anterior.
             const linkNovo = url !== valoresDaBusca.link;
+            // O que a pessoa digitou não é apagado sem perguntar
+            const digitados = [[descricaoInput, 'descricao'], [precoInput, 'preco']]
+                .filter(([campo, chave]) => campo.value && campo.value !== valoresDaBusca[chave]);
+            let substituir = linkNovo;
+            if (linkNovo && digitados.length) {
+                substituir = confirm('Este link trouxe uma descrição e um preço. Trocar o que você já digitou?');
+            }
             valoresDaBusca.link = url;
             const preencher = (campo, chave, valor) => {
-                const podeTrocar = linkNovo || !campo.value || campo.value === valoresDaBusca[chave];
+                const podeTrocar = substituir || !campo.value || campo.value === valoresDaBusca[chave];
                 if (!podeTrocar) return false;
                 campo.value = valor || '';
                 valoresDaBusca[chave] = campo.value;
@@ -456,11 +495,10 @@
             preencher(descricaoInput, 'descricao', data.titulo);
             charCount.textContent = descricaoInput.value.length;
 
-            // Campo numerico (type=number): o valor precisa do ponto decimal;
-            // com virgula o navegador descarta o valor
-            preencher(precoInput, 'preco', data.preco ? Number(data.preco).toFixed(2) : '');
+            // Preço no formato brasileiro (o servidor aceita vírgula ou ponto)
+            preencher(precoInput, 'preco', data.preco ? Number(data.preco).toFixed(2).replace('.', ',') : '');
 
-            if (linkNovo) {
+            if (substituir) {
                 // A imagem enviada por arquivo era do produto anterior
                 imageInput.value = '';
             }
@@ -471,6 +509,8 @@
                     hideImagePreview();
                 }
             }
+
+            verificarRepetido();
 
             // Mostrar mensagem de sucesso, ou o aviso da loja sobre o que faltou
             if (data.aviso) {
@@ -491,7 +531,8 @@
         } catch (error) {
             console.error('Erro:', error);
             loadingInfo.className = 'alert alert-error mt-3 rounded-xl text-sm';
-            loadingInfo.innerHTML = '<i class="bi bi-exclamation-triangle"></i> ' + (error.message || 'Erro ao buscar informações. Preencha manualmente.');
+            loadingInfo.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <span></span>';
+            loadingInfo.querySelector('span').textContent = (error.message || 'Não conseguimos ler essa loja.') + ' Preencha os dados abaixo: o presente pode ser salvo mesmo assim.';
 
             setTimeout(() => {
                 loadingInfo.style.display = 'none';

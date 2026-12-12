@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Convite: {{ grupo.nome }} - Lista de Presentes{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-4 sm:py-10 animate-slide-up">
+    <div class="bg-base-100 border border-base-300/40 rounded-3xl shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary text-white text-center px-6 py-8">
+            <div class="text-5xl mb-3" aria-hidden="true">🎁</div>
+            <h1 class="text-2xl font-extrabold tracking-tight">{{ grupo.nome }}</h1>
+            {% if grupo.ativo %}
+            <p class="mt-2 text-white/90">
+                {% if convidou %}{{ convidou }} convidou você para participar da lista de presentes.{% else %}Você foi convidado para participar da lista de presentes.{% endif %}
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="p-6">
+            {% if grupo.ativo %}
+                <p class="flex items-center justify-center gap-2 text-base-content/80 mb-6">
+                    <i class="bi bi-people-fill text-primary"></i>
+                    {{ participantes }} participante{{ participantes|pluralize }}
+                </p>
+                <ul class="space-y-3 text-sm text-base-content/80 mb-6">
+                    <li class="flex gap-3"><span aria-hidden="true">🎁</span> Monte a sua lista com o que gostaria de ganhar.</li>
+                    <li class="flex gap-3"><span aria-hidden="true">👨‍👩‍👧‍👦</span> Veja o que a família deseja e onde comprar.</li>
+                    <li class="flex gap-3"><span aria-hidden="true">🤫</span> Marque o que comprou para ninguém comprar repetido.</li>
+                </ul>
+                <a href="{% url 'registro' %}?next={{ proximo|urlencode }}" class="btn btn-primary w-full h-12 min-h-12 rounded-2xl text-base gap-2">
+                    <i class="bi bi-person-plus"></i> Criar minha conta e participar
+                </a>
+                <a href="{% url 'login' %}?next={{ proximo|urlencode }}" class="btn btn-ghost w-full h-12 min-h-12 rounded-2xl mt-2">
+                    Já tenho conta: entrar
+                </a>
+            {% else %}
+                <p class="text-center text-base-content/80">Este convite não está mais ativo. Peça um link novo para quem convidou você.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -256,6 +256,8 @@ PWA_APP_THEME_COLOR = '#0A4C95'
 PWA_APP_BACKGROUND_COLOR = '#ffffff'
 PWA_APP_DISPLAY = 'standalone'
 PWA_APP_SCOPE = '/'
+# Service worker servido na raiz (/serviceworker.js) para controlar as páginas do app
+PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'sw.js')
 PWA_APP_ORIENTATION = 'any'
 PWA_APP_START_URL = '/dashboard/'
 PWA_APP_ICONS = [

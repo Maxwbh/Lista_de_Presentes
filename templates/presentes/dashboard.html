@@ -27,10 +27,30 @@
     </div>
 </div>
 
+{% if not tem_presentes %}
+<!-- Primeiro acesso: o essencial, sem as funções de administração -->
+<section class="bg-base-100 border border-primary/20 rounded-3xl shadow-lg p-5 sm:p-8 mb-4 md:mb-8 animate-slide-up">
+    <h2 class="text-xl font-extrabold mb-3">Vamos começar?</h2>
+    <ul class="space-y-2.5 text-base-content/80 mb-5">
+        <li class="flex gap-3"><span aria-hidden="true">🎁</span> Adicione algo que gostaria de ganhar.</li>
+        <li class="flex gap-3"><span aria-hidden="true">👨‍👩‍👧‍👦</span> Descubra o que a família deseja.</li>
+        <li class="flex gap-3"><span aria-hidden="true">🤫</span> Marque o que comprou sem estragar a surpresa.</li>
+    </ul>
+    <div class="flex flex-col sm:flex-row gap-2">
+        <a href="{% url 'adicionar_presente' %}" class="btn btn-primary h-12 min-h-12 rounded-2xl gap-2 flex-1">
+            <i class="bi bi-plus-lg"></i> Adicionar meu primeiro presente
+        </a>
+        <a href="{% url 'lista_usuarios' %}" class="btn btn-ghost border border-base-300 h-12 min-h-12 rounded-2xl gap-2 flex-1">
+            <i class="bi bi-bag-heart"></i> Ver presentes da família
+        </a>
+    </div>
+</section>
+{% else %}
 <!-- Atalho principal: ir escolher um presente para comprar -->
 <a href="{% url 'lista_usuarios' %}" class="btn btn-primary w-full h-14 min-h-14 rounded-2xl gap-2 mb-4 md:mb-8 text-base shadow-lg">
     <i class="bi bi-bag-heart-fill text-xl"></i> Escolher um presente para comprar
 </a>
+{% endif %}
 
 <!-- Stats Cards -->
 <div class="grid grid-cols-3 gap-3 md:gap-6 mb-6 md:mb-8">
@@ -172,7 +192,7 @@
 </div>
 
 <!-- Como funciona: aberto só para quem ainda não cadastrou presentes -->
-<details class="card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg animate-slide-up" {% if not tem_presentes %}open{% endif %}>
+<details class="card bg-base-100 border border-base-300/40 rounded-3xl shadow-lg animate-slide-up">
     <summary class="cursor-pointer px-8 py-5 font-extrabold text-sm uppercase tracking-wider text-base-content/70 flex items-center gap-2">
         <i class="bi bi-info-circle text-primary"></i>
         Como funciona
