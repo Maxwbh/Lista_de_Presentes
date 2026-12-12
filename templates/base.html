@@ -367,6 +367,22 @@
         {% endif %}
     </script>
 
+    <script>
+        // Telefone formatado enquanto a pessoa digita: (31) 99999-9999
+        document.querySelectorAll('[data-mascara-telefone]').forEach(function (campo) {
+            campo.addEventListener('input', function () {
+                var d = campo.value.replace(/\D/g, '');
+                if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+                if (d.length > 10 && d.charAt(0) === '0') d = d.slice(1);
+                d = d.slice(0, 11);
+                var meio = d.length > 10 ? 7 : 6;
+                var texto = d;
+                if (d.length > 2) texto = '(' + d.slice(0, 2) + ') ' + d.slice(2, meio);
+                if (d.length > meio) texto += '-' + d.slice(meio);
+                campo.value = texto;
+            });
+        });
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
