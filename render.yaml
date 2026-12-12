@@ -13,15 +13,10 @@ services:
     plan: free # ou starter, standard, pro
     branch: main # branch para deploy automático
 
-    # Deploy automático só depois que os checks do GitHub (workflow Tests)
-    # passarem no commit da main
-    autoDeployTrigger: checksPass
-
-    # Mudanças só de documentação não disparam deploy
-    buildFilter:
-      ignoredPaths:
-        - docs/**
-        - "**/*.md"
+    # Sem deploy automático do Render: quem publica é o job deploy do
+    # workflow Tests, pelo Deploy Hook, depois que test, lint e security
+    # passam na main. Mudança só de documentação não publica (ver o job).
+    autoDeployTrigger: "off"
 
     # Build - Usar script para garantir DJANGO_SETTINGS_MODULE correto
     buildCommand: bash build.sh
