@@ -6,7 +6,7 @@ A versão segue o [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`)
 
 | Arquivo | Conteúdo | Quem lê |
 |---------|----------|---------|
-| `VERSION` | Só a versão, ex.: `1.1.45` | `setup.py`, `lista_presentes/__init__.py` (`__version__`), workflow `deploy.yml` |
+| `VERSION` | Só a versão, ex.: `1.1.45` | `setup.py`, `lista_presentes/__init__.py` (`__version__`) |
 | `version.py` | `__version__`, `__build__` (contador) e `__commit__` (hash curto) | Rodapé, via context processor |
 
 O context processor `app_version` (`presentes/context_processors.py`) disponibiliza `{{ app_version }}`, `{{ app_build }}` e `{{ app_commit }}`. O rodapé de `templates/base.html` mostra, por exemplo:

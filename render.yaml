@@ -1,14 +1,27 @@
 # Configuração para deploy no Render.com
 # https://render.com/docs/yaml-spec
+#
+# Este arquivo só vale se o serviço estiver ligado a um Blueprint no Render.
+# Sem Blueprint, quem manda é a configuração do painel (Settings do serviço).
 
 services:
   # Web Service (Django)
   - type: web
     name: lista-presentes
-    env: python
+    runtime: python
     region: oregon # ou ohio, frankfurt, singapore
     plan: free # ou starter, standard, pro
     branch: main # branch para deploy automático
+
+    # Deploy automático só depois que os checks do GitHub (workflow Tests)
+    # passarem no commit da main
+    autoDeployTrigger: checksPass
+
+    # Mudanças só de documentação não disparam deploy
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "**/*.md"
 
     # Build - Usar script para garantir DJANGO_SETTINGS_MODULE correto
     buildCommand: bash build.sh
