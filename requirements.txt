@@ -1,5 +1,5 @@
 # Core Django
-Django==5.2.19
+Django==5.2.20
 
 # Database drivers
 psycopg2-binary==2.9.10

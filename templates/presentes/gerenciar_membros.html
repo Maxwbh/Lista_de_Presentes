@@ -6,15 +6,15 @@
 {% block content %}
 <!-- Page Header -->
 <div class="max-w-3xl mx-auto">
-    <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-8 mb-6 text-primary-content animate-fade-in relative overflow-hidden">
+    <div class="bg-gradient-to-r from-primary via-primary/90 to-secondary rounded-3xl p-5 sm:p-8 mb-4 sm:mb-6 text-primary-content animate-fade-in relative overflow-hidden">
         <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
         <div class="relative flex items-start justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-extrabold flex items-center gap-3 tracking-tight">
+                <h1 class="text-xl sm:text-2xl font-extrabold flex items-center gap-3 tracking-tight">
                     <i class="bi bi-people-fill"></i>
                     {{ grupo.nome }}
                 </h1>
-                <p class="mt-1.5 opacity-80 text-sm flex items-center gap-3 flex-wrap">
+                <p class="hidden sm:block mt-1.5 opacity-80 text-sm flex items-center gap-3 flex-wrap">
                     <span><i class="bi bi-people"></i> {{ membros.count }} membro{{ membros.count|pluralize }}</span>
                     <span class="opacity-50">&bull;</span>
                     <span><i class="bi bi-calendar3"></i> Criado em {{ grupo.data_criacao|date:"d/m/Y" }}</span>
@@ -41,7 +41,7 @@
         <p class="text-xs text-base-content/70 mb-4">Compartilhe este link — quem abrir entra direto no grupo</p>
 
         <div class="flex flex-col sm:flex-row gap-2 mb-3">
-            <input type="text" class="input input-bordered rounded-xl flex-1 text-sm font-mono" id="linkConvite" value="{{ link_convite }}" readonly onclick="this.select()">
+            <input type="text" class="input input-bordered rounded-xl flex-1 text-sm" id="linkConvite" value="{{ link_convite }}" readonly onclick="this.select()">
             <button class="btn btn-secondary rounded-xl gap-2 shrink-0" type="button" onclick="copiarLink(this)">
                 <i class="bi bi-clipboard"></i> Copiar
             </button>
@@ -74,7 +74,7 @@
                     <i class="bi bi-person-plus"></i> Adicionar
                 </button>
             </form>
-            <p class="text-[11px] text-base-content/70 mt-2">
+            <p class="text-xs text-base-content/70 mt-2">
                 A pessoa precisa ter cadastro no sistema. Se ainda não tiver, envie o link de convite acima.
             </p>
         </div>
@@ -99,10 +99,10 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <p class="font-bold text-sm truncate">{{ membro.usuario.get_full_name|default:membro.usuario.email }}</p>
                         {% if membro.usuario == request.user %}
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/10 text-info">Você</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-info/10 text-info">Você</span>
                         {% endif %}
                         {% if membro.e_mantenedor %}
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
                                 <i class="bi bi-shield-fill-check"></i> Admin
                             </span>
                         {% endif %}

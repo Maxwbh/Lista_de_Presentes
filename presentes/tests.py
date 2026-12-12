@@ -231,9 +231,10 @@ class ListaUsuariosCardUniformeTest(TestCase):
     def _presente(self, descricao, status):
         presente = Presente.objects.create(
             grupo=self.grupo, usuario=self.outro,
-            descricao=descricao, preco='12345.00', status=status,
+            descricao=descricao, preco='199.00', status=status,
         )
-        # sugestao mais barata: e ela que alimenta a pilula de melhor oferta
+        # sugestao mais barata: e ela que alimenta o "a partir de" do card
+        # (precisa ser plausivel: muito abaixo da referencia e tratada como outro produto)
         SugestaoCompra.objects.create(
             grupo=self.grupo, presente=presente,
             preco_sugerido='146.20', local_compra='Loja Teste',
@@ -301,7 +302,8 @@ class ItemCompradoNaoPodeSerCompradoDeNovoTest(TestCase):
 
     def test_item_ativo_mostra_o_botao_comprar(self):
         html = self._html_lista()
-        self.assertIn('<i class="bi bi-bag-heart"></i> Comprar', html)
+        self.assertIn('<i class="bi bi-bag-heart"></i> Onde comprar', html)
+        self.assertIn('Já comprei este presente', html)
         self.assertNotIn('<div class="presente-banner-comprado">', html)
 
     def test_item_comprado_nao_mostra_nada_de_compra(self):
@@ -316,9 +318,10 @@ class ItemCompradoNaoPodeSerCompradoDeNovoTest(TestCase):
         self._comprar()
 
         html = self._html_lista()
-        self.assertNotIn('<i class="bi bi-bag-heart"></i> Comprar', html)
-        self.assertNotIn('sugestões de lojas', html)
-        self.assertNotIn('Ver produto original', html)
+        self.assertNotIn('<i class="bi bi-bag-heart"></i> Onde comprar', html)
+        self.assertNotIn('Já comprei este presente', html)
+        self.assertNotIn(f'modalOndeComprar{self.presente.pk}', html)
+        self.assertNotIn('https://loja.exemplo.com/produto', html)
 
     def test_item_comprado_mostra_o_banner(self):
         self._comprar()
@@ -2968,7 +2971,7 @@ class InterfaceTest(TestCase):
 
     def test_botoes_so_com_icone_tem_nome_acessivel(self):
         html = self.client.get(reverse('gerenciar_membros', args=[self.grupo.pk])).content.decode()
-        for rotulo in ('Abrir menu', 'Notificações', 'Remover do grupo', 'Promover a admin'):
+        for rotulo in ('Adicionar presente', 'Notificações', 'Remover do grupo', 'Promover a admin'):
             with self.subTest(rotulo=rotulo):
                 self.assertIn(f'aria-label="{rotulo}"', html)
 
@@ -3387,3 +3390,119 @@ class ConsultasSemImagemTest(TestCase):
         Presente.objects.filter(pk=self.presente.pk).update(imagem_base64=nova)
         self.presente.refresh_from_db()
         self.assertEqual(self.presente.imagem_base64, nova)
+
+
+class FluxoDeCompraTest(TestCase):
+    """'Onde comprar' abre as lojas; 'Já comprei' só aparece depois delas."""
+
+    def setUp(self):
+        self.grupo = Grupo.objects.create(nome='Familia')
+        self.eu = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x', first_name='Eu')
+        self.ana = Usuario.objects.create_user(email='ana@exemplo.com', username='ana', password='x',
+                                               first_name='Ana', last_name='Souza')
+        for usuario in (self.eu, self.ana):
+            GrupoMembro.objects.create(grupo=self.grupo, usuario=usuario)
+        self.eu.grupo_ativo = self.grupo
+        self.eu.save()
+        self.livro = Presente.objects.create(grupo=self.grupo, usuario=self.ana, descricao='Livro O Poder do Hábito',
+                                             preco='44.90', url='https://www.amazon.com.br/dp/livro')
+        self.client.force_login(self.eu)
+
+    def _oferta(self, loja, preco, titulo, url='https://loja.exemplo.com/x'):
+        return SugestaoCompra.objects.create(grupo=self.grupo, presente=self.livro, local_compra=loja,
+                                             preco_sugerido=preco, titulo_produto=titulo, url_compra=url)
+
+    def test_card_mostra_a_partir_de_e_quantas_lojas(self):
+        self._oferta('Amazon', '39.90', 'O Poder do Hábito')
+        self._oferta('Magazine Luiza', '1299.90', 'Kit Livros O Poder do Hábito + 10')
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertIn('a partir de', html)
+        self.assertIn('R$ 39,90', html)
+        self.assertIn('2 lojas', html)
+        # Preço formatado: nada de R$ 296,100000000000
+        self.assertIn('R$ 1.299,90', html)
+        self.assertNotRegex(html, r'R\$ \d+,\d{3,}')
+
+    def test_janela_mostra_titulo_confere_preco_e_avisa_oferta_destoante(self):
+        self._oferta('Amazon', '39.90', 'O Poder do Hábito')
+        self._oferta('Zoom', '39.90', 'O Poder do Hábito')  # mesma oferta pelo comparador
+        self._oferta('Magazine Luiza', '12.00', 'O Livro das Mulheres')
+        self.livro.refresh_from_db()
+        presente = Presente.objects.prefetch_related('sugestoes').get(pk=self.livro.pk)
+        self.assertEqual(len(presente.ofertas), 2)
+        self.assertEqual(presente.melhor_oferta.titulo_produto, 'O Poder do Hábito')
+
+        html = self.client.get(reverse('presentes_usuario', args=[self.ana.pk])).content.decode()
+        self.assertIn(f'id="modalOndeComprar{self.livro.pk}"', html)
+        self.assertIn('O Livro das Mulheres', html)
+        self.assertIn('confira se é o mesmo produto', html)
+        self.assertIn('Preços conferidos em', html)
+        self.assertIn('Abrir o link que Ana cadastrou', html)
+        self.assertIn('Procurar preço em outras lojas', html)
+        self.assertIn(f'action="{reverse("marcar_comprado", args=[self.livro.pk])}"', html)
+
+    def test_sem_lojas_oferece_procurar_preco(self):
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertIn(f'id="modalOndeComprar{self.livro.pk}"', html)
+        self.assertIn('Ainda não encontramos lojas', html)
+        self.assertIn('google.com/search?tbm=shop&amp;q=Livro%20O%20Poder%20do%20H%C3%A1bito', html)
+
+    def test_ja_comprei_volta_para_o_mesmo_presente(self):
+        url = reverse('marcar_comprado', args=[self.livro.pk])
+        resposta = self.client.post(url, HTTP_REFERER='http://testserver' + reverse('lista_usuarios'))
+        self.assertRedirects(resposta, reverse('lista_usuarios') + f'#presente-{self.livro.pk}',
+                             fetch_redirect_response=False)
+        outro = Presente.objects.create(grupo=self.grupo, usuario=self.ana, descricao='Vela', preco=10)
+        resposta = self.client.post(reverse('marcar_comprado', args=[outro.pk]),
+                                    HTTP_REFERER='http://testserver' + reverse('presentes_usuario', args=[self.ana.pk]))
+        self.assertRedirects(resposta, reverse('presentes_usuario', args=[self.ana.pk]) + f'#presente-{outro.pk}',
+                             fetch_redirect_response=False)
+
+    def test_pagina_do_membro_compacta_e_sem_email(self):
+        html = self.client.get(reverse('presentes_usuario', args=[self.ana.pk])).content.decode()
+        self.assertNotIn('ana@exemplo.com', html)
+        self.assertIn('Presentes de Ana', html)
+        # Caixa da imagem com altura fixa: foto vertical não estica o card
+        self.assertIn('class="relative h-36 sm:h-56 bg-base-200 overflow-hidden', html)
+
+    def test_inicio_leva_direto_para_comprar(self):
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertIn('Escolher um presente para comprar', html)
+        self.assertIn(f'href="{reverse("lista_usuarios")}" class="btn btn-primary w-full', html)
+        self.assertIn('aria-label="Navegação principal"', html)
+
+
+class FormulariosNoCelularTest(TestCase):
+
+    def test_cadastro_sem_nome_de_usuario(self):
+        Usuario.objects.create_user(email='maria@outro.com', username='maria', password='x')
+        dados = {'email': 'maria@exemplo.com', 'first_name': 'Maria', 'last_name': 'Silva',
+                 'password1': 'SenhaForte!2026', 'password2': 'SenhaForte!2026'}
+        self.assertNotContains(self.client.get(reverse('registro')), 'Nome de Usuário')
+        resposta = self.client.post(reverse('registro'), dados)
+        self.assertEqual(resposta.status_code, 302)
+        self.assertEqual(Usuario.objects.get(email='maria@exemplo.com').username, 'maria2')
+
+    def test_preco_aceita_virgula(self):
+        from .forms import PresenteForm
+        for digitado, esperado in (('59,90', '59.90'), ('R$ 1.299,90', '1299.90'), ('49.9', '49.90')):
+            with self.subTest(digitado=digitado):
+                form = PresenteForm(data={'descricao': 'Livro', 'preco': digitado})
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(str(form.cleaned_data['preco'].quantize(__import__('decimal').Decimal('0.01'))), esperado)
+        html = str(PresenteForm()['preco'])
+        self.assertIn('inputmode="decimal"', html)
+
+    def test_campos_com_preenchimento_automatico(self):
+        login = self.client.get(reverse('login')).content.decode()
+        self.assertIn('autocomplete="email"', login)
+        self.assertIn('autocomplete="current-password"', login)
+        cadastro = self.client.get(reverse('registro')).content.decode()
+        for valor in ('given-name', 'family-name', 'new-password'):
+            self.assertIn(f'autocomplete="{valor}"', cadastro)
+
+    def test_formato_em_reais(self):
+        from .templatetags.preco_tags import reais
+        self.assertEqual(reais(296.1), 'R$ 296,10')
+        self.assertEqual(reais('1299.9'), 'R$ 1.299,90')
+        self.assertEqual(reais(None), '')

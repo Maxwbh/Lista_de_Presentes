@@ -1,0 +1,33 @@
+{% load preco_tags %}
+{% comment %}Preço do card: a melhor oferta ("a partir de") quando é menor que a referência, e em quantas lojas.{% endcomment %}
+<div class="mb-3 min-h-[24px]">
+    {% if presente.status == 'ATIVO' %}
+        {% with melhor=presente.melhor_oferta %}
+        {% if melhor and presente.preco and melhor.preco_sugerido < presente.preco %}
+            <p class="text-xs text-base-content/70 leading-tight" title="Melhor oferta encontrada">a partir de</p>
+            <p class="text-lg font-extrabold text-success leading-tight">{{ melhor.preco_sugerido|reais }}</p>
+        {% elif presente.preco %}
+            <p class="text-lg font-extrabold text-success leading-tight">{{ presente.preco|reais }}</p>
+        {% elif melhor %}
+            <p class="text-xs text-base-content/70 leading-tight">a partir de</p>
+            <p class="text-lg font-extrabold text-success leading-tight">{{ melhor.preco_sugerido|reais }}</p>
+        {% else %}
+            <p class="text-sm text-base-content/70">Preço não informado</p>
+        {% endif %}
+        {% endwith %}
+        <div class="flex items-center gap-1.5 flex-wrap mt-1">
+            {% with n=presente.ofertas|length %}
+            {% if n %}<span class="text-xs text-base-content/70"><i class="bi bi-shop"></i> {{ n }} loja{{ n|pluralize }}</span>{% endif %}
+            {% endwith %}
+            {% with temp=presente.temperatura %}
+            {% if temp.codigo == 'quente' or temp.codigo == 'frio' %}
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-bold {{ temp.css }}" title="{{ temp.label }}">
+                <i class="bi {{ temp.icone }}"></i> {% if temp.codigo == 'quente' %}Baixou{% else %}Subiu{% endif %}
+            </span>
+            {% endif %}
+            {% endwith %}
+        </div>
+    {% elif presente.preco %}
+        <p class="text-base font-extrabold text-base-content/70">{{ presente.preco|reais }}</p>
+    {% endif %}
+</div>

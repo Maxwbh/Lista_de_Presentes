@@ -4,14 +4,14 @@
 {% block title %}Sugestões de compra - Lista de Presentes{% endblock %}
 
 {% block content %}
-<div class="bg-gradient-to-r from-primary via-primary/90 to-secondary text-white py-10 -mx-4 -mt-6 px-4 rounded-3xl mb-8 relative overflow-hidden">
+<div class="bg-gradient-to-r from-primary via-primary/90 to-secondary text-white py-5 sm:py-10 -mx-4 -mt-6 px-4 rounded-3xl mb-4 sm:mb-8 relative overflow-hidden">
     <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
     <div class="max-w-7xl mx-auto relative z-10">
-        <h1 class="text-3xl font-extrabold">
+        <h1 class="text-2xl sm:text-3xl font-extrabold">
             <i class="bi bi-robot mr-2"></i>
             Sugestões de compra com IA
         </h1>
-        <p class="mt-2 opacity-90">Compare preços e encontre as melhores ofertas</p>
+        <p class="hidden sm:block mt-2 opacity-90">Compare preços e encontre as melhores ofertas</p>
     </div>
 </div>
 
@@ -43,7 +43,7 @@
 
                         <!-- Temperatura de preços -->
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {{ temperatura.css }}" title="Comparação do preço atual com a média do histórico">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold {{ temperatura.css }}" title="Comparação do preço atual com a média do histórico">
                                 <i class="bi {{ temperatura.icone }}"></i>
                                 {{ temperatura.label }}
                             </span>
@@ -51,7 +51,7 @@
 
                         <div class="flex items-center gap-2 text-base-content/70">
                             <i class="bi bi-flag-fill text-primary"></i>
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold {% if presente.status == 'ATIVO' %}bg-success text-success-content{% else %}bg-base-300 text-base-content/70{% endif %}">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold {% if presente.status == 'ATIVO' %}bg-success text-success-content{% else %}bg-base-300 text-base-content/70{% endif %}">
                                 {{ presente.get_status_display }}
                             </span>
                         </div>
@@ -133,7 +133,7 @@
                 <i class="bi bi-shop"></i>
                 Lojas Encontradas
             </h2>
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-primary-content">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-primary text-primary-content">
                 {{ sugestoes|length }} {% if sugestoes|length == 1 %}opção{% else %}opções{% endif %}
             </span>
         </div>
@@ -153,17 +153,17 @@
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="font-bold text-sm truncate">{{ sugestao.local_compra|loja_limpa }}</span>
                                 {% if presente.url and sugestao.url_compra == presente.url %}
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/15 text-info shrink-0" title="Loja do link cadastrado no presente">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-info/15 text-info shrink-0" title="Loja do link cadastrado no presente">
                                     <i class="bi bi-link-45deg"></i> Link do presente
                                 </span>
                                 {% endif %}
                                 {% if forloop.first %}
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success text-success-content">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-success text-success-content">
                                     Melhor preço
                                 </span>
                                 {% endif %}
                                 {% if economia and sugestao == melhor_sugestao %}
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning text-warning-content">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-warning text-warning-content">
                                     <i class="bi bi-piggy-bank"></i> Economize R$ {{ economia|floatformat:2 }}
                                 </span>
                                 {% endif %}
@@ -173,7 +173,7 @@
                                 {{ sugestao.titulo_produto }}
                             </p>
                             {% endif %}
-                            <span class="text-[11px] text-base-content/70">
+                            <span class="text-xs text-base-content/70">
                                 <i class="bi bi-clock"></i> {{ sugestao.data_busca|date:"d/m/Y H:i" }}
                             </span>
                         </div>
@@ -187,7 +187,7 @@
                                     R$ {{ sugestao.preco_sugerido }}
                                 </div>
                                 {% if not forloop.first and melhor_sugestao.preco_sugerido and sugestao.preco_sugerido > melhor_sugestao.preco_sugerido %}
-                                <div class="text-[11px] font-semibold text-error/60 mt-0.5">
+                                <div class="text-xs font-semibold text-error/60 mt-0.5">
                                     +R$ {{ sugestao.preco_sugerido|menos:melhor_sugestao.preco_sugerido|floatformat:2 }}
                                 </div>
                                 {% endif %}

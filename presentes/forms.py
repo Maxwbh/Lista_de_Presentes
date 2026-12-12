@@ -11,18 +11,32 @@ def _url_assume_https(campo, **kwargs):
     return campo.formfield(**kwargs)
 
 
+def _username_livre(email):
+    """Nome de usuário interno a partir do e-mail (o login é pelo e-mail)."""
+    import re
+    base = re.sub(r'[^\w.@+-]', '', (email or '').split('@')[0])[:120] or 'usuario'
+    nome, n = base, 1
+    while Usuario.objects.filter(username__iexact=nome).exists():
+        n += 1
+        nome = f'{base}{n}'
+    return nome
+
+
 class UsuarioRegistroForm(UserCreationForm):
     email = forms.EmailField(required=True, widget=forms.EmailInput(attrs={
         'class': 'form-control',
-        'placeholder': 'seu@email.com'
+        'placeholder': 'seu@email.com',
+        'autocomplete': 'email',
     }))
     first_name = forms.CharField(required=True, widget=forms.TextInput(attrs={
         'class': 'form-control',
-        'placeholder': 'Seu nome'
+        'placeholder': 'Seu nome',
+        'autocomplete': 'given-name',
     }))
     last_name = forms.CharField(required=True, widget=forms.TextInput(attrs={
         'class': 'form-control',
-        'placeholder': 'Seu sobrenome'
+        'placeholder': 'Seu sobrenome',
+        'autocomplete': 'family-name',
     }))
     avatar = forms.CharField(required=False, widget=forms.HiddenInput(attrs={
         'id': 'avatar-input'
@@ -35,28 +49,38 @@ class UsuarioRegistroForm(UserCreationForm):
 
     class Meta:
         model = Usuario
-        fields = ('email', 'first_name', 'last_name', 'username', 'password1', 'password2', 'avatar')
+        # Sem "nome de usuário": o login é pelo e-mail e o username é gerado
+        fields = ('email', 'first_name', 'last_name', 'password1', 'password2', 'avatar')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['username'].widget.attrs.update({'class': 'form-control'})
-        self.fields['password1'].widget.attrs.update({'class': 'form-control'})
-        self.fields['password2'].widget.attrs.update({'class': 'form-control'})
+        self.fields['password1'].widget.attrs.update({'class': 'form-control', 'autocomplete': 'new-password'})
+        self.fields['password2'].widget.attrs.update({'class': 'form-control', 'autocomplete': 'new-password'})
+
+    def save(self, commit=True):
+        usuario = super().save(commit=False)
+        if not usuario.username:
+            usuario.username = _username_livre(self.cleaned_data.get('email'))
+        if commit:
+            usuario.save()
+            self.save_m2m()
+        return usuario
 
 
 class EditarPerfilForm(forms.ModelForm):
     """Form para edição do perfil do usuário (sem alteração de senha)."""
     first_name = forms.CharField(required=True, label='Nome', widget=forms.TextInput(attrs={
-        'class': 'form-control', 'placeholder': 'Seu nome'
+        'class': 'form-control', 'placeholder': 'Seu nome', 'autocomplete': 'given-name'
     }))
     last_name = forms.CharField(required=True, label='Sobrenome', widget=forms.TextInput(attrs={
-        'class': 'form-control', 'placeholder': 'Seu sobrenome'
+        'class': 'form-control', 'placeholder': 'Seu sobrenome', 'autocomplete': 'family-name'
     }))
     email = forms.EmailField(required=True, widget=forms.EmailInput(attrs={
-        'class': 'form-control', 'placeholder': 'seu@email.com'
+        'class': 'form-control', 'placeholder': 'seu@email.com', 'autocomplete': 'email'
     }))
     telefone = forms.CharField(required=False, label='Telefone', widget=forms.TextInput(attrs={
-        'class': 'form-control', 'placeholder': '(00) 00000-0000'
+        'class': 'form-control', 'placeholder': '(00) 00000-0000', 'type': 'tel',
+        'inputmode': 'tel', 'autocomplete': 'tel'
     }))
     avatar = forms.CharField(required=False, widget=forms.HiddenInput(attrs={'id': 'avatar-input'}))
     foto = forms.ImageField(required=False, widget=forms.FileInput(attrs={
@@ -90,12 +114,26 @@ class EditarPerfilForm(forms.ModelForm):
 class LoginForm(forms.Form):
     email = forms.EmailField(widget=forms.EmailInput(attrs={
         'class': 'form-control',
-        'placeholder': 'seu@email.com'
+        'placeholder': 'seu@email.com',
+        'autocomplete': 'email',
     }))
     password = forms.CharField(widget=forms.PasswordInput(attrs={
         'class': 'form-control',
-        'placeholder': 'Senha'
+        'placeholder': 'Senha',
+        'autocomplete': 'current-password',
     }))
+
+class CampoPreco(forms.DecimalField):
+    """Aceita o preço como as pessoas digitam: '59,90', 'R$ 1.299,90' ou '59.90'."""
+
+    def to_python(self, value):
+        if isinstance(value, str):
+            texto = value.replace('R$', '').replace(' ', '').strip()
+            if ',' in texto:
+                texto = texto.replace('.', '').replace(',', '.')
+            value = texto
+        return super().to_python(value)
+
 
 class PresenteForm(forms.ModelForm):
     url_imagem = forms.URLField(
@@ -113,6 +151,7 @@ class PresenteForm(forms.ModelForm):
         model = Presente
         fields = ['descricao', 'url', 'preco', 'imagem']
         formfield_callback = _url_assume_https
+        field_classes = {'preco': CampoPreco}
         widgets = {
             'descricao': forms.Textarea(attrs={
                 'class': 'textarea textarea-bordered w-full rounded-xl text-base',
@@ -123,10 +162,12 @@ class PresenteForm(forms.ModelForm):
                 'class': 'input input-bordered w-full flex-1 min-w-0 rounded-xl',
                 'placeholder': 'Cole aqui o link do produto'
             }),
-            'preco': forms.NumberInput(attrs={
+            # Texto com teclado numérico: aceita vírgula, como no Brasil
+            'preco': forms.TextInput(attrs={
                 'class': 'input input-bordered w-full rounded-xl',
-                'placeholder': '0.00',
-                'step': '0.01'
+                'placeholder': '0,00',
+                'inputmode': 'decimal',
+                'autocomplete': 'off',
             }),
             'imagem': forms.FileInput(attrs={
                 'class': 'form-control',

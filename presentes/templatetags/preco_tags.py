@@ -25,3 +25,25 @@ def menos(a, b):
         return (a or 0) - (b or 0)
     except TypeError:
         return ''
+
+
+@register.filter
+def reais(valor):
+    """Valor em reais no formato brasileiro: 1299.9 -> 'R$ 1.299,90'."""
+    if valor in (None, ''):
+        return ''
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return ''
+    texto = f'{numero:,.2f}'.replace(',', '_').replace('.', ',').replace('_', '.')
+    return f'R$ {texto}'
+
+
+@register.filter
+def loja_exibicao(nome):
+    """Nome da loja para o comprador; comparadores aparecem como tal."""
+    limpo = loja_limpa(nome)
+    if limpo.lower() in ('zoom', 'buscapé', 'buscape'):
+        return f'{limpo} (comparador)'
+    return limpo

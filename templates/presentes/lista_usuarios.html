@@ -32,6 +32,13 @@
         object-fit: contain;
     }
 
+    /* Celular: dois presentes por linha, com imagem menor */
+    @media (max-width: 639px) {
+        .produto-card,
+        .presente-membro { min-height: 0; }
+        .presente-img-box { height: 140px; }
+    }
+
     /*
      * Item comprado: o cinza vai SO na imagem, nao no card inteiro.
      * Um filter no card atingiria toda a subarvore e deixaria o banner
@@ -138,10 +145,10 @@
 
             <!-- Filtro por status (JS) -->
             <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-base-300/40 flex-wrap">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-base-content/70 mr-1">Mostrar:</span>
-                <button type="button" class="status-pill btn btn-xs rounded-xl btn-primary" data-status="todos" onclick="filtrarStatus('todos', this)">Todos</button>
-                <button type="button" class="status-pill btn btn-xs rounded-xl btn-ghost border border-base-300" data-status="ATIVO" onclick="filtrarStatus('ATIVO', this)">Disponíveis</button>
-                <button type="button" class="status-pill btn btn-xs rounded-xl btn-ghost border border-base-300" data-status="COMPRADO" onclick="filtrarStatus('COMPRADO', this)">Comprados</button>
+                <span class="text-xs font-bold uppercase tracking-wider text-base-content/70 mr-1">Mostrar:</span>
+                <button type="button" class="status-pill btn btn-sm h-11 min-h-11 rounded-xl btn-primary" data-status="todos" onclick="filtrarStatus('todos', this)">Todos</button>
+                <button type="button" class="status-pill btn btn-sm h-11 min-h-11 rounded-xl btn-ghost border border-base-300" data-status="ATIVO" onclick="filtrarStatus('ATIVO', this)">Disponíveis</button>
+                <button type="button" class="status-pill btn btn-sm h-11 min-h-11 rounded-xl btn-ghost border border-base-300" data-status="COMPRADO" onclick="filtrarStatus('COMPRADO', this)">Comprados</button>
             </div>
         </div>
     </div>
@@ -180,11 +187,11 @@
                         </div>
 
                         <!-- Presentes do membro -->
-                        <div class="presentes-section hidden px-5 pb-5 border-t border-base-300/40 pt-5">
+                        <div class="presentes-section hidden px-3 sm:px-5 pb-4 sm:pb-5 border-t border-base-300/40 pt-4 sm:pt-5">
                             {% if usuario.presentes_list %}
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                                     {% for presente in usuario.presentes_list %}
-                                        <div class="presente-membro bg-base-100 border border-base-300/40 rounded-2xl overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:-translate-y-0.5 flex flex-col {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-status="{{ presente.status }}">
+                                        <div data-presente-id="{{ presente.id }}" class="presente-membro bg-base-100 border border-base-300/40 rounded-2xl overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:-translate-y-0.5 flex flex-col {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-status="{{ presente.status }}">
                                             <!-- Imagem limpa (nenhuma sobreposição de texto) -->
                                             <div class="relative presente-img-box bg-base-200">
                                                 {% if presente.tem_imagem %}
@@ -202,57 +209,12 @@
                                             </div>
                                             {% endif %}
 
-                                            <div class="p-3.5 flex flex-col flex-1">
+                                            <div class="p-2.5 sm:p-3.5 flex flex-col flex-1">
                                                 <p class="font-semibold text-sm leading-snug line-clamp-2 mb-2">{{ presente.descricao|truncatewords:12 }}</p>
 
-                                                <!-- Preço + temperatura + contador de lojas (linha única no corpo) -->
-                                                <div class="flex items-center gap-2 mb-3 min-h-[24px]">
-                                                    {% if presente.preco %}
-                                                    <span class="text-base font-extrabold {% if presente.status == 'COMPRADO' %}text-base-content/70{% else %}text-success{% endif %}">R$ {{ presente.preco }}</span>
-                                                    {% if presente.status == 'ATIVO' %}
-                                                    {% with temp=presente.temperatura %}
-                                                    {% if temp.codigo == 'quente' or temp.codigo == 'frio' %}
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ temp.css }}" title="{{ temp.label }}">
-                                                        <i class="bi {{ temp.icone }}"></i>
-                                                    </span>
-                                                    {% endif %}
-                                                    {% endwith %}
-                                                    {% endif %}
-                                                    {% else %}
-                                                    <span class="text-xs text-base-content/70">Sem preço</span>
-                                                    {% endif %}
-                                                    {% if presente.status == 'ATIVO' and presente.sugestoes.count > 0 %}
-                                                    <span class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-base-200 text-base-content/70" title="{{ presente.sugestoes.count }} sugestões de lojas">
-                                                        <i class="bi bi-shop"></i> {{ presente.sugestoes.count }}
-                                                    </span>
-                                                    {% endif %}
-                                                </div>
+                                                {% include "presentes/_preco_card.html" %}
 
-                                                {% if presente.status == 'ATIVO' %}
-                                                <div class="mt-auto flex items-center gap-1.5">
-                                                    <form method="post" action="{% url 'marcar_comprado' presente.id %}" class="flex-1">
-                                                        {% csrf_token %}
-                                                        <button type="button" class="btn btn-primary btn-sm rounded-xl w-full gap-1.5"
-                                                                data-descricao="{{ presente.descricao|truncatewords:10 }}"
-                                                                data-destinatario="{{ usuario.first_name }} {{ usuario.last_name }}"
-                                                                data-preco="{% if presente.preco %}R$ {{ presente.preco }}{% endif %}"
-                                                                data-imagem="{% if presente.tem_imagem %}{{ presente.get_imagem_url }}{% endif %}"
-                                                                onclick="abrirConfirmacaoCompra(this)">
-                                                            <i class="bi bi-bag-heart"></i> Comprar
-                                                        </button>
-                                                    </form>
-                                                    {% if presente.sugestoes.count > 0 %}
-                                                    <button aria-label="Ver sugestões de lojas" type="button" class="btn btn-ghost btn-sm btn-square rounded-xl border border-base-300" title="Ver sugestões de lojas" onclick="document.getElementById('modalSugestoes{{ presente.id }}').showModal()">
-                                                        <i class="bi bi-shop"></i>
-                                                    </button>
-                                                    {% endif %}
-                                                    {% if presente.url %}
-                                                    <a aria-label="Ver produto original" href="{{ presente.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm btn-square rounded-xl border border-base-300" title="Ver produto original">
-                                                        <i class="bi bi-box-arrow-up-right"></i>
-                                                    </a>
-                                                    {% endif %}
-                                                </div>
-                                                {% endif %}
+                                                {% include "presentes/_botao_onde_comprar.html" %}
                                             </div>
                                         </div>
                                     {% endfor %}
@@ -301,9 +263,9 @@
                 <i class="bi bi-search text-4xl text-base-300 block mb-2"></i>
                 Nenhum produto encontrado para a busca.
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="produtos-container">
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5" id="produtos-container">
                 {% for presente in todos_presentes %}
-                    <div class="produto-card bg-base-100 border border-base-300/40 rounded-3xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 overflow-hidden flex flex-col animate-slide-up {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-descricao="{{ presente.descricao|lower }}" data-usuario="{{ presente.usuario.first_name }} {{ presente.usuario.last_name }}" data-status="{{ presente.status }}">
+                    <div data-presente-id="{{ presente.id }}" class="produto-card bg-base-100 border border-base-300/40 rounded-3xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 overflow-hidden flex flex-col animate-slide-up {% if presente.status == 'COMPRADO' %}presente-comprado{% endif %}" data-descricao="{{ presente.descricao|lower }}" data-usuario="{{ presente.usuario.first_name }} {{ presente.usuario.last_name }}" data-status="{{ presente.status }}">
                         <!-- Imagem (apenas o dono como identificador, sem selo de texto) -->
                         <div class="relative presente-img-box bg-base-200">
                             {% if presente.tem_imagem %}
@@ -316,7 +278,7 @@
 
                             <!-- Dono do presente -->
                             <div class="absolute top-3 left-3">
-                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-bold bg-base-100/90 backdrop-blur-sm shadow">
+                                <span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold bg-base-100/90 backdrop-blur-sm shadow">
                                     {% user_avatar_html presente.usuario "w-5 h-5" "text-xs" %}
                                     {{ presente.usuario.first_name }}
                                 </span>
@@ -329,57 +291,12 @@
                         </div>
                         {% endif %}
 
-                        <div class="p-4 flex flex-col flex-1">
+                        <div class="p-2.5 sm:p-4 flex flex-col flex-1">
                             <h5 class="font-bold text-sm leading-snug line-clamp-2 mb-2">{{ presente.descricao|truncatewords:14 }}</h5>
 
-                            <!-- Status + preço + temperatura + melhor oferta (no corpo, sem sobrepor a imagem) -->
-                            <div class="flex items-center flex-wrap gap-2 mb-3 min-h-[24px]">
-                                {% if presente.preco %}
-                                <span class="text-base font-extrabold {% if presente.status == 'COMPRADO' %}text-base-content/70{% else %}text-success{% endif %}">R$ {{ presente.preco }}</span>
-                                {% if presente.status == 'ATIVO' %}
-                                {% with temp=presente.temperatura %}
-                                {% if temp.codigo == 'quente' or temp.codigo == 'frio' %}
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ temp.css }}" title="{{ temp.label }}">
-                                    <i class="bi {{ temp.icone }}"></i>
-                                </span>
-                                {% endif %}
-                                {% endwith %}
-                                {% endif %}
-                                {% else %}
-                                <span class="text-xs text-base-content/70">Preço não informado</span>
-                                {% endif %}
-                                {% if presente.status == 'ATIVO' and presente.melhor_preco and presente.preco and presente.melhor_preco < presente.preco %}
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success ml-auto" title="Melhor oferta encontrada">
-                                    <i class="bi bi-star-fill"></i> R$ {{ presente.melhor_preco }}
-                                </span>
-                                {% endif %}
-                            </div>
+                            {% include "presentes/_preco_card.html" %}
 
-                            {% if presente.status == 'ATIVO' %}
-                            <div class="mt-auto flex items-center gap-1.5">
-                                <form method="post" action="{% url 'marcar_comprado' presente.id %}" class="flex-1">
-                                    {% csrf_token %}
-                                    <button type="button" class="btn btn-primary btn-sm rounded-xl w-full gap-1.5"
-                                            data-descricao="{{ presente.descricao|truncatewords:10 }}"
-                                            data-destinatario="{{ presente.usuario.first_name }} {{ presente.usuario.last_name }}"
-                                            data-preco="{% if presente.preco %}R$ {{ presente.preco }}{% endif %}"
-                                            data-imagem="{% if presente.tem_imagem %}{{ presente.get_imagem_url }}{% endif %}"
-                                            onclick="abrirConfirmacaoCompra(this)">
-                                        <i class="bi bi-bag-heart"></i> Comprar
-                                    </button>
-                                </form>
-                                {% if presente.sugestoes.count > 0 %}
-                                <button aria-label="Ver {{ presente.sugestoes.count }} sugestões de lojas" type="button" class="btn btn-ghost btn-sm btn-square rounded-xl border border-base-300" title="Ver {{ presente.sugestoes.count }} sugestões de lojas" onclick="document.getElementById('modalSugestoes{{ presente.id }}').showModal()">
-                                    <i class="bi bi-shop"></i>
-                                </button>
-                                {% endif %}
-                                {% if presente.url %}
-                                <a aria-label="Ver produto original" href="{{ presente.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm btn-square rounded-xl border border-base-300" title="Ver produto original">
-                                    <i class="bi bi-box-arrow-up-right"></i>
-                                </a>
-                                {% endif %}
-                            </div>
-                            {% endif %}
+                            {% include "presentes/_botao_onde_comprar.html" %}
                         </div>
                     </div>
                 {% endfor %}
@@ -395,172 +312,10 @@
         {% endif %}
     </div>
 
-    <!-- Modais de Sugestões (compartilhado entre as duas views) -->
+    <!-- Janela "Onde comprar" de cada presente (compartilhada entre as duas views) -->
     {% for presente in todos_presentes %}
-        {% if presente.sugestoes.count > 0 %}
-            <dialog id="modalSugestoes{{ presente.id }}" class="modal">
-                <div class="modal-box max-w-lg rounded-3xl p-0 overflow-hidden">
-                    <div class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-4 flex items-center justify-between">
-                        <h3 class="font-bold text-base flex items-center gap-2 pr-2">
-                            <i class="bi bi-shop"></i>
-                            {{ presente.descricao|truncatewords:8 }}
-                        </h3>
-                        <form method="dialog">
-                            <button aria-label="Fechar" class="btn btn-ghost btn-sm btn-circle text-white hover:bg-white/20">
-                                <i class="bi bi-x-lg"></i>
-                            </button>
-                        </form>
-                    </div>
-
-                    <div class="p-5 space-y-2.5 max-h-[60vh] overflow-y-auto">
-                        {% with temp=presente.temperatura %}
-                        {% if temp.codigo != 'sem_dados' %}
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {{ temp.css }}">
-                                <i class="bi {{ temp.icone }}"></i> {{ temp.label }}
-                            </span>
-                            {% if presente.preco %}
-                            <span class="text-[11px] text-base-content/70">Referência: R$ {{ presente.preco }}</span>
-                            {% endif %}
-                        </div>
-                        {% endif %}
-                        {% endwith %}
-
-                        <!-- Evolução de preço (estilo LPII) -->
-                        {% if presente.sparkline %}
-                        <div class="bg-base-200/40 rounded-2xl p-3 mb-2">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-base-content/70">
-                                    <i class="bi bi-graph-down-arrow"></i> Evolução de preço
-                                </span>
-                                <span class="text-[10px] text-base-content/70">
-                                    Mín R$ {{ presente.sparkline.min|floatformat:2 }} · Máx R$ {{ presente.sparkline.max|floatformat:2 }}
-                                </span>
-                            </div>
-                            <svg viewBox="0 0 {{ presente.sparkline.largura }} {{ presente.sparkline.altura }}" class="w-full" style="max-height: 170px;">
-                                <defs>
-                                    <linearGradient id="grad-modal-{{ presente.id }}" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#e11d48" stop-opacity="0.2"/>
-                                        <stop offset="100%" stop-color="#e11d48" stop-opacity="0"/>
-                                    </linearGradient>
-                                </defs>
-                                {% for g in presente.sparkline.grades %}
-                                <line x1="{{ presente.sparkline.pad_esq }}" y1="{{ g.y }}" x2="{{ presente.sparkline.grade_x2 }}" y2="{{ g.y }}"
-                                      stroke="#94a3b8" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4 4"/>
-                                <text x="{{ presente.sparkline.pad_esq_texto }}" y="{{ g.y_texto }}" text-anchor="end"
-                                      font-size="11" fill="#94a3b8">{{ g.valor_fmt }}</text>
-                                {% endfor %}
-                                <path d="{{ presente.sparkline.area }}" fill="url(#grad-modal-{{ presente.id }})"/>
-                                <polyline points="{{ presente.sparkline.polyline }}" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                {% for p in presente.sparkline.pontos %}
-                                <circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="#fff" stroke="#e11d48" stroke-width="2.5">
-                                    <title>R$ {{ p.preco }} - {{ p.loja|default:"--" }} ({{ p.data|date:"d/m/Y" }})</title>
-                                </circle>
-                                {% if p.rotulo %}
-                                <text x="{{ p.x }}" y="{{ presente.sparkline.y_rotulo }}" text-anchor="middle"
-                                      font-size="12" font-weight="600" fill="#64748b">{{ p.data_fmt }}</text>
-                                {% endif %}
-                                {% endfor %}
-                            </svg>
-                        </div>
-                        {% endif %}
-
-                        {% with melhor=presente.sugestoes.all|first %}
-                        {% for sugestao in presente.sugestoes.all %}
-                            <div class="flex items-center justify-between gap-3 rounded-2xl p-3.5 border {% if forloop.first %}border-success/40 bg-success/5{% else %}border-base-300/40{% endif %}">
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2">
-                                        {% if forloop.first %}
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success text-success-content">
-                                            <i class="bi bi-trophy-fill"></i> Melhor
-                                        </span>
-                                        {% endif %}
-                                        <span class="font-semibold text-sm truncate">{{ sugestao.local_compra|loja_limpa }}</span>
-                                        {% if presente.url and sugestao.url_compra == presente.url %}
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/15 text-info shrink-0" title="Loja do link cadastrado no presente">
-                                            <i class="bi bi-link-45deg"></i> Link do presente
-                                        </span>
-                                        {% endif %}
-                                    </div>
-                                    {% if sugestao.titulo_produto %}
-                                    <p class="text-[11px] text-base-content/70 line-clamp-2 mt-0.5" title="{{ sugestao.titulo_produto }}">
-                                        {{ sugestao.titulo_produto }}
-                                    </p>
-                                    {% endif %}
-                                    {% if sugestao.preco_sugerido %}
-                                    <div class="flex items-baseline gap-2 mt-0.5">
-                                        <span class="text-lg font-extrabold {% if forloop.first %}text-success{% else %}text-base-content/70{% endif %}">
-                                            R$ {{ sugestao.preco_sugerido }}
-                                        </span>
-                                        {% if not forloop.first and melhor.preco_sugerido and sugestao.preco_sugerido > melhor.preco_sugerido %}
-                                        <span class="text-[11px] font-semibold text-error/60">
-                                            +R$ {{ sugestao.preco_sugerido|menos:melhor.preco_sugerido|floatformat:2 }}
-                                        </span>
-                                        {% endif %}
-                                    </div>
-                                    {% else %}
-                                    <div class="text-sm text-base-content/70 mt-0.5">Consultar preço</div>
-                                    {% endif %}
-                                </div>
-                                {% if sugestao.url_compra %}
-                                <a href="{{ sugestao.url_compra }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm rounded-xl gap-1.5 {% if forloop.first %}btn-success{% else %}btn-ghost border border-base-300{% endif %}">
-                                    Visitar <i class="bi bi-box-arrow-up-right text-xs"></i>
-                                </a>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                        {% endwith %}
-                    </div>
-                </div>
-                <form method="dialog" class="modal-backdrop">
-                    <button>close</button>
-                </form>
-            </dialog>
-        {% endif %}
+        {% include "presentes/_onde_comprar.html" %}
     {% endfor %}
-
-    <!-- Modal de Confirmação de Compra -->
-    <dialog id="modalConfirmarCompra" class="modal">
-        <div class="modal-box max-w-sm rounded-3xl p-0 overflow-hidden">
-            <div class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-5 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-2xl mx-auto mb-2">
-                    <i class="bi bi-bag-heart-fill"></i>
-                </div>
-                <h3 class="font-extrabold text-lg">Confirmar Compra</h3>
-            </div>
-
-            <div class="p-6">
-                <div class="flex items-center gap-3.5 bg-base-200/60 rounded-2xl p-3.5 mb-4">
-                    <div class="w-16 h-16 rounded-xl bg-base-200 shrink-0 overflow-hidden flex items-center justify-center">
-                        <img id="confirma-imagem" class="w-full h-full object-contain" style="display:none;" alt="">
-                        <i id="confirma-imagem-placeholder" class="bi bi-gift text-2xl text-base-300"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <p id="confirma-descricao" class="font-bold text-sm leading-snug line-clamp-2"></p>
-                        <p class="text-xs text-base-content/70 mt-0.5">
-                            Para: <span id="confirma-destinatario" class="font-semibold"></span>
-                        </p>
-                        <p id="confirma-preco" class="text-success font-extrabold text-sm mt-0.5"></p>
-                    </div>
-                </div>
-
-                <div class="flex items-start gap-2.5 text-xs text-base-content/70 bg-info/5 border border-info/10 rounded-xl p-3 mb-5">
-                    <i class="bi bi-info-circle text-info mt-0.5"></i>
-                    <span>O presente será marcado como comprado e os demais membros do grupo serão avisados para não comprarem em duplicidade.</span>
-                </div>
-
-                <div class="flex gap-2.5">
-                    <form method="dialog" class="flex-1">
-                        <button class="btn btn-ghost rounded-xl w-full">Cancelar</button>
-                    </form>
-                    <button type="button" class="btn btn-primary rounded-xl flex-1 gap-1.5" onclick="confirmarCompra(this)">
-                        <i class="bi bi-check2-circle"></i> Confirmar
-                    </button>
-                </div>
-            </div>
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>close</button></form>
-    </dialog>
 </div>
 {% endblock %}
 
@@ -626,36 +381,21 @@
         icon.classList.toggle('rotate-180');
     }
 
-    // Confirmação de compra com modal estilizado
-    let formCompraAtual = null;
-
-    function abrirConfirmacaoCompra(btn) {
-        formCompraAtual = btn.closest('form');
-
-        document.getElementById('confirma-descricao').textContent = btn.dataset.descricao || '';
-        document.getElementById('confirma-destinatario').textContent = btn.dataset.destinatario || '';
-        document.getElementById('confirma-preco').textContent = btn.dataset.preco || '';
-
-        const img = document.getElementById('confirma-imagem');
-        const placeholder = document.getElementById('confirma-imagem-placeholder');
-        if (btn.dataset.imagem) {
-            img.src = btn.dataset.imagem;
-            img.style.display = 'block';
-            placeholder.style.display = 'none';
-        } else {
-            img.style.display = 'none';
-            placeholder.style.display = 'block';
+    // Depois de marcar como comprado, volta para o mesmo presente
+    document.addEventListener('DOMContentLoaded', function() {
+        const m = (window.location.hash || '').match(/^#presente-(\d+)$/);
+        if (!m) return;
+        const alvos = [...document.querySelectorAll('[data-presente-id="' + m[1] + '"]')];
+        const alvo = alvos.find(el => el.offsetParent !== null) || alvos[0];
+        if (!alvo) return;
+        const secao = alvo.closest('.presentes-section');
+        if (secao && secao.classList.contains('hidden')) {
+            secao.classList.remove('hidden');
+            const icone = secao.closest('.usuario-card').querySelector('.expand-icon');
+            if (icone) icone.classList.add('rotate-180');
         }
-
-        document.getElementById('modalConfirmarCompra').showModal();
-    }
-
-    function confirmarCompra(btn) {
-        if (!formCompraAtual) return;
-        btn.disabled = true;
-        btn.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Comprando...';
-        formCompraAtual.submit();
-    }
+        alvo.scrollIntoView({block: 'center'});
+    });
 
     // Filtro por status (Todos / Disponíveis / Comprados)
     let statusAtual = 'todos';
