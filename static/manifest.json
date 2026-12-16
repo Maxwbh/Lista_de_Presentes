@@ -9,6 +9,24 @@
   "orientation": "portrait-primary",
   "icons": [
     {
+      "src": "/static/icons/icon-180x180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/static/icons/icon-72x72.svg",
       "sizes": "72x72",
       "type": "image/svg+xml",
@@ -63,7 +81,10 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["lifestyle", "shopping"],
+  "categories": [
+    "lifestyle",
+    "shopping"
+  ],
   "screenshots": [],
   "prefer_related_applications": false,
   "share_target": {

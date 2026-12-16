@@ -261,6 +261,9 @@ PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'sw.js')
 PWA_APP_ORIENTATION = 'any'
 PWA_APP_START_URL = '/dashboard/'
 PWA_APP_ICONS = [
+    # PNG primeiro: iOS e alguns Androids não usam SVG no ícone da tela inicial
+    {'src': '/static/icons/icon-192x192.png', 'sizes': '192x192', 'type': 'image/png'},
+    {'src': '/static/icons/icon-512x512.png', 'sizes': '512x512', 'type': 'image/png'},
     {
         'src': '/static/icons/icon-72x72.svg',
         'sizes': '72x72',

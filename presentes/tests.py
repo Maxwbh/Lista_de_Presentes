@@ -905,7 +905,7 @@ class MercadoLivreAPITest(TestCase):
 
 
 class PushRotasTest(TestCase):
-    """O base.html chama /api/push/vapid-key/ e /api/push/subscribe/ em toda pagina logada."""
+    """Rotas usadas pelo cartão "Notificações neste aparelho" e pela sincronização do base.html."""
 
     def setUp(self):
         self.usuario = Usuario.objects.create_user(
@@ -919,15 +919,79 @@ class PushRotasTest(TestCase):
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.json(), {'public_key': ''})
 
-    @override_settings(VAPID_PUBLIC_KEY='chave-publica')
+    @override_settings(VAPID_PUBLIC_KEY='chave-publica', VAPID_PRIVATE_KEY='privada', VAPID_ADMIN_EMAIL='a@b.com')
     def test_vapid_key_com_chave(self):
         self.assertEqual(self.client.get('/api/push/vapid-key/').json(), {'public_key': 'chave-publica'})
+
+    @override_settings(VAPID_PUBLIC_KEY='chave-publica', VAPID_PRIVATE_KEY='')
+    def test_vapid_key_sem_chave_privada_nao_oferece_push(self):
+        # Sem a chave privada o servidor não consegue enviar: a tela não deve oferecer o botão
+        self.assertEqual(self.client.get('/api/push/vapid-key/').json(), {'public_key': ''})
 
     def test_subscribe_salva_assinatura(self):
         dados = {'endpoint': 'https://push.exemplo.com/abc', 'keys': {'p256dh': 'p', 'auth': 'a'}}
         resposta = self.client.post('/api/push/subscribe/', data=dados, content_type='application/json')
         self.assertEqual(resposta.status_code, 200)
         self.assertTrue(PushSubscription.objects.filter(usuario=self.usuario, endpoint=dados['endpoint']).exists())
+
+    def test_unsubscribe_remove_so_a_assinatura_do_usuario(self):
+        PushSubscription.objects.create(usuario=self.usuario, endpoint='https://push.exemplo.com/abc',
+                                        p256dh='p', auth='a')
+        resposta = self.client.post('/api/push/unsubscribe/', data={'endpoint': 'https://push.exemplo.com/abc'},
+                                    content_type='application/json')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(PushSubscription.objects.exists())
+
+    @override_settings(VAPID_PRIVATE_KEY='')
+    def test_testar_sem_configuracao(self):
+        resposta = self.client.post('/api/push/testar/')
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn('error', resposta.json())
+
+    @override_settings(VAPID_PUBLIC_KEY='pub', VAPID_PRIVATE_KEY='priv', VAPID_ADMIN_EMAIL='a@b.com')
+    def test_testar_envia_para_os_aparelhos(self):
+        with mock.patch('presentes.push.enviar_push', return_value=2) as enviar:
+            resposta = self.client.post('/api/push/testar/')
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json(), {'entregues': 2})
+        self.assertEqual(enviar.call_args[0][0], self.usuario)
+        self.assertEqual(enviar.call_args[1]['tag'], 'teste')
+
+    @override_settings(VAPID_PUBLIC_KEY='pub', VAPID_PRIVATE_KEY='priv', VAPID_ADMIN_EMAIL='a@b.com')
+    def test_testar_sem_aparelho_assinado(self):
+        with mock.patch('presentes.push.enviar_push', return_value=0):
+            resposta = self.client.post('/api/push/testar/')
+        self.assertEqual(resposta.status_code, 409)
+
+    def test_testar_so_aceita_post_e_login(self):
+        self.assertEqual(self.client.get('/api/push/testar/').status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.client.post('/api/push/testar/').status_code, 302)
+
+    def _entrar_num_grupo(self):
+        grupo = Grupo.objects.create(nome='Familia Push')
+        GrupoMembro.objects.create(grupo=grupo, usuario=self.usuario)
+        self.usuario.grupo_ativo = grupo
+        self.usuario.save()
+
+    def test_telas_mostram_cartao_de_notificacoes(self):
+        self._entrar_num_grupo()
+        for url in ('/notificacoes/', '/perfil/editar/'):
+            resposta = self.client.get(url)
+            self.assertEqual(resposta.status_code, 200, url)
+            self.assertContains(resposta, 'data-push-card')
+            self.assertContains(resposta, 'Ativar notificações')
+            self.assertContains(resposta, 'Adicionar à Tela de Início')
+
+    def test_pagina_nao_pede_permissao_ao_abrir(self):
+        # O pedido de permissão só existe dentro de ativar(), chamado pelo botão
+        self._entrar_num_grupo()
+        resposta = self.client.get('/notificacoes/')
+        self.assertEqual(resposta.status_code, 200)
+        html = resposta.content.decode()
+        self.assertEqual(html.count('Notification.requestPermission('), 1)
+        self.assertNotIn('initPushNotifications', html)
+        self.assertIn('window.notificacoesPush.sincronizar()', html)
 
 
 class EnvioPushTest(TestCase):
@@ -985,6 +1049,18 @@ class EnvioPushTest(TestCase):
         self.assertEqual(json.loads(corpo), {
             'title': 'Lista de Presentes', 'body': 'Seu presente foi comprado!', 'url': '/notificacoes/',
         })
+
+    def test_tag_vai_no_payload(self):
+        import json
+
+        import http_ece
+
+        with self._settings(), mock.patch('pywebpush.requests.post',
+                                          return_value=mock.Mock(status_code=201)) as post:
+            enviar_push(self.usuario, 'Teste', tag='teste')
+        corpo = http_ece.decrypt(post.call_args[1]['data'], private_key=self.chave_navegador,
+                                 auth_secret=self.auth, version='aes128gcm')
+        self.assertEqual(json.loads(corpo)['tag'], 'teste')
 
     def test_remove_assinatura_expirada(self):
         with self._settings(), mock.patch('pywebpush.requests.post',
