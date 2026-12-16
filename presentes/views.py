@@ -2080,8 +2080,33 @@ def push_subscription_delete(request):
 
 
 def vapid_public_key_view(request):
-    """Retorna a chave publica VAPID para o frontend"""
-    return JsonResponse({'public_key': settings.VAPID_PUBLIC_KEY})
+    """Retorna a chave publica VAPID para o frontend (vazia quando o push esta desligado)"""
+    from .push import push_configurado
+    return JsonResponse({'public_key': settings.VAPID_PUBLIC_KEY if push_configurado() else ''})
+
+
+@login_required
+def push_testar(request):
+    """Envia uma notificacao de teste para os aparelhos do usuario"""
+    from .push import enviar_push, push_configurado
+
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método não permitido'}, status=405)
+    if not push_configurado():
+        return JsonResponse({'error': 'As notificações no celular ainda não foram configuradas no servidor.'},
+                            status=503)
+    entregues = enviar_push(
+        request.user,
+        'Tudo certo! Você vai receber aqui os avisos da Lista de Presentes.',
+        url='/notificacoes/', titulo='Notificações ativadas', tag='teste',
+    )
+    if not entregues:
+        if PushSubscription.objects.filter(usuario=request.user).exists():
+            erro = 'O serviço de notificações não entregou o teste. Desative e ative de novo neste aparelho.'
+        else:
+            erro = 'Nenhum aparelho com notificações ativadas. Toque em "Ativar notificações" e tente de novo.'
+        return JsonResponse({'error': erro}, status=409)
+    return JsonResponse({'entregues': entregues})
 
 
 @login_required

@@ -52,6 +52,7 @@ urlpatterns = [
     path('api/push/vapid-key/', views.vapid_public_key_view, name='push_vapid_key'),
     path('api/push/subscribe/', views.push_subscription_save, name='push_subscribe'),
     path('api/push/unsubscribe/', views.push_subscription_delete, name='push_unsubscribe'),
+    path('api/push/testar/', views.push_testar, name='push_testar'),
 
     # Integracao com a API do Mercado Livre (OAuth)
     path('integracoes/mercadolivre/conectar/', views.mercadolivre_conectar_view, name='mercadolivre_conectar'),

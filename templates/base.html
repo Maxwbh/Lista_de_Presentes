@@ -29,7 +29,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Lista Presentes">
-    <link rel="apple-touch-icon" href="{% static 'icons/icon-192x192.svg' %}">
+    <link rel="apple-touch-icon" href="{% static 'icons/icon-180x180.png' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'icons/icon-192x192.svg' %}">
 
     {% block extra_css %}{% endblock %}
@@ -309,7 +309,7 @@
                             });
                         });
                         {% if user.is_authenticated %}
-                        initPushNotifications(reg);
+                        window.notificacoesPush.sincronizar();
                         {% endif %}
                     });
                 // Recarrega só quando uma versão nova substitui a anterior (não na primeira instalação)
@@ -318,36 +318,205 @@
         }
 
         {% if user.is_authenticated %}
-        async function initPushNotifications(registration) {
-            if (!('PushManager' in window)) return;
+        // Notificações push: o pedido de permissão só acontece no toque em "Ativar notificações"
+        // (o iPhone exige um toque e o Chrome bloqueia pedidos feitos ao abrir a página).
+        window.notificacoesPush = (function () {
+            let chaveCache;
 
-            try {
-                // Sem chave VAPID no servidor nao ha push: nem pede permissao
-                const resp = await fetch('/api/push/vapid-key/');
-                if (!resp.ok) return;
-                const { public_key } = await resp.json();
-                if (!public_key) return;
-
-                const permission = await Notification.requestPermission();
-                if (permission !== 'granted') return;
-
-                const subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(public_key)
-                });
-
-                await fetch('/api/push/subscribe/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken'),
-                    },
-                    body: JSON.stringify(subscription.toJSON())
-                });
-            } catch (err) {
-                console.warn('Push subscription falhou:', err);
+            function ehIOS() {
+                return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
             }
-        }
+
+            function instalado() {
+                return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+            }
+
+            function temSuporte() {
+                return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+            }
+
+            async function chavePublica() {
+                if (chaveCache !== undefined) return chaveCache;
+                try {
+                    const resp = await fetch('/api/push/vapid-key/');
+                    chaveCache = resp.ok ? ((await resp.json()).public_key || '') : '';
+                } catch (e) {
+                    chaveCache = '';
+                }
+                return chaveCache;
+            }
+
+            async function registro() {
+                const reg = await navigator.serviceWorker.getRegistration('/');
+                if (reg) return reg;
+                return Promise.race([
+                    navigator.serviceWorker.ready,
+                    new Promise((_, falha) => setTimeout(() => falha(new Error('sem service worker')), 8000)),
+                ]);
+            }
+
+            async function postar(url, dados) {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify(dados || {}),
+                });
+                let corpo = {};
+                try { corpo = await resp.json(); } catch (e) { /* resposta sem JSON */ }
+                if (!resp.ok) throw new Error(corpo.error || 'Não foi possível concluir. Tente de novo.');
+                return corpo;
+            }
+
+            function mesmaChave(assinatura, chave) {
+                const atual = assinatura.options && assinatura.options.applicationServerKey;
+                if (!atual) return true;
+                const a = new Uint8Array(atual);
+                const b = urlBase64ToUint8Array(chave);
+                return a.length === b.length && a.every((v, i) => v === b[i]);
+            }
+
+            // Cria (ou reaproveita) a assinatura deste aparelho e guarda no servidor
+            async function assinar(chave) {
+                const reg = await registro();
+                let assinatura = await reg.pushManager.getSubscription();
+                if (assinatura && !mesmaChave(assinatura, chave)) {
+                    await assinatura.unsubscribe();
+                    assinatura = null;
+                }
+                if (!assinatura) {
+                    assinatura = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(chave),
+                    });
+                }
+                await postar('/api/push/subscribe/', assinatura.toJSON());
+                return assinatura;
+            }
+
+            async function estado() {
+                if (ehIOS() && !instalado()) return 'ios_instalar';
+                if (!temSuporte()) return 'sem_suporte';
+                if (!(await chavePublica())) return 'servidor_off';
+                if (Notification.permission === 'denied') return 'bloqueado';
+                if (Notification.permission !== 'granted') return 'inativo';
+                try {
+                    const reg = await registro();
+                    return (await reg.pushManager.getSubscription()) ? 'ativo' : 'inativo';
+                } catch (e) {
+                    return 'inativo';
+                }
+            }
+
+            // Ao abrir o app: se a pessoa já permitiu, mantém a assinatura em dia sem perguntar nada
+            async function sincronizar() {
+                try {
+                    if (!temSuporte() || Notification.permission !== 'granted') return;
+                    if (sessionStorage.getItem('push_sincronizado')) return;
+                    const chave = await chavePublica();
+                    if (!chave) return;
+                    await assinar(chave);
+                    sessionStorage.setItem('push_sincronizado', '1');
+                } catch (e) {
+                    console.warn('Push: não foi possível sincronizar a assinatura', e);
+                }
+            }
+
+            async function ativar() {
+                // Pede a permissão antes de qualquer outra espera (o iPhone exige que venha do toque)
+                const permissao = await Notification.requestPermission();
+                if (permissao !== 'granted') {
+                    throw new Error(permissao === 'denied'
+                        ? 'As notificações foram bloqueadas. Libere nas configurações do navegador.'
+                        : 'Permissão não concedida.');
+                }
+                const chave = await chavePublica();
+                if (!chave) throw new Error('As notificações ainda não estão disponíveis.');
+                await assinar(chave);
+            }
+
+            async function desativar() {
+                const reg = await registro();
+                const assinatura = await reg.pushManager.getSubscription();
+                if (!assinatura) return;
+                await postar('/api/push/unsubscribe/', { endpoint: assinatura.endpoint });
+                await assinatura.unsubscribe();
+                try { sessionStorage.removeItem('push_sincronizado'); } catch (e) { /* sem storage */ }
+            }
+
+            async function testar() {
+                return postar('/api/push/testar/');
+            }
+
+            return { estado, sincronizar, ativar, desativar, testar, ehIOS, instalado };
+        })();
+
+        // Cartão "Notificações neste aparelho" (incluído nas telas de notificações e de perfil)
+        document.querySelectorAll('[data-push-card]').forEach(function (card) {
+            const push = window.notificacoesPush;
+            const status = card.querySelector('[data-push-status]');
+            const msg = card.querySelector('[data-push-msg]');
+            const ajuda = card.querySelector('[data-push-ajuda]');
+            const botoes = {
+                ativar: card.querySelector('[data-push-ativar]'),
+                testar: card.querySelector('[data-push-testar]'),
+                desativar: card.querySelector('[data-push-desativar]'),
+            };
+            const textos = {
+                ativo: ['Ativadas neste aparelho.', 'text-success'],
+                inativo: ['Desativadas neste aparelho. Ative para saber na hora quando comprarem um presente seu.', ''],
+                bloqueado: ['Bloqueadas neste aparelho.', 'text-warning'],
+                ios_instalar: ['No iPhone, as notificações só funcionam com o app instalado na tela de início.', ''],
+                sem_suporte: ['Este navegador não recebe notificações. Use o Chrome, Edge, Firefox ou Safari atualizado.', ''],
+                servidor_off: ['As notificações no celular ainda não estão disponíveis.', ''],
+            };
+
+            function mensagem(texto, tipo) {
+                msg.textContent = texto || '';
+                msg.className = 'text-sm mt-3 ' + (tipo === 'erro' ? 'text-error' : 'text-success');
+                msg.classList.toggle('hidden', !texto);
+            }
+
+            async function atualizar() {
+                const e = await push.estado();
+                const [texto, cor] = textos[e];
+                status.textContent = texto;
+                status.className = 'text-sm ' + (cor || 'text-base-content/70');
+                botoes.ativar.classList.toggle('hidden', e !== 'inativo');
+                botoes.testar.classList.toggle('hidden', e !== 'ativo');
+                botoes.desativar.classList.toggle('hidden', e !== 'ativo');
+                card.querySelector('[data-push-botoes]').classList.toggle('hidden', e !== 'ativo' && e !== 'inativo');
+                card.querySelectorAll('[data-push-ajuda-item]').forEach(function (item) {
+                    item.classList.toggle('hidden', item.dataset.pushAjudaItem !== e);
+                });
+                ajuda.classList.toggle('hidden', !card.querySelector('[data-push-ajuda-item="' + e + '"]'));
+            }
+
+            async function executar(botao, acao, sucesso) {
+                botao.disabled = true;
+                mensagem('');
+                try {
+                    await acao();
+                    mensagem(sucesso);
+                } catch (err) {
+                    mensagem(err.message || 'Não foi possível concluir. Tente de novo.', 'erro');
+                } finally {
+                    botao.disabled = false;
+                    await atualizar();
+                }
+            }
+
+            botoes.ativar.addEventListener('click', function () {
+                executar(botoes.ativar, push.ativar, 'Pronto! Você vai receber os avisos neste aparelho.');
+            });
+            botoes.testar.addEventListener('click', function () {
+                executar(botoes.testar, push.testar, 'Notificação de teste enviada. Ela deve aparecer em alguns segundos.');
+            });
+            botoes.desativar.addEventListener('click', function () {
+                executar(botoes.desativar, push.desativar, 'Notificações desativadas neste aparelho.');
+            });
+            atualizar();
+        });
 
         function urlBase64ToUint8Array(base64String) {
             const padding = '='.repeat((4 - base64String.length % 4) % 4);

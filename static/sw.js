@@ -8,7 +8,7 @@
 //   compartilhado não pode mostrar a lista de outra pessoa).
 // - Formulários e ações (POST) não passam pelo cache: sem conexão, falham
 //   no próprio navegador em vez de "confirmar" uma compra que não aconteceu.
-const CACHE_VERSION = 'v2.0.0';
+const CACHE_VERSION = 'v2.1.0';
 const CACHE_NAME = `lista-presentes-${CACHE_VERSION}`;
 const PAGINA_OFFLINE = '/offline/';
 
@@ -17,6 +17,8 @@ const urlsToCache = [
   '/static/manifest.json',
   '/static/icons/icon-192x192.svg',
   '/static/icons/icon-512x512.svg',
+  '/static/icons/icon-192x192.png',
+  '/static/icons/badge-96x96.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -84,11 +86,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   let data = {
     title: 'Lista de Presentes',
-    body: 'Voce tem uma nova notificacao!',
-    icon: '/static/icons/icon-192x192.svg',
-    badge: '/static/icons/icon-72x72.png',
+    body: 'Você tem uma nova notificação!',
+    icon: '/static/icons/icon-192x192.png',
+    badge: '/static/icons/badge-96x96.png',
     url: '/notificacoes/',
-    tag: 'default',
   };
 
   if (event.data) {
@@ -99,16 +100,19 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: data.icon,
-      badge: data.badge,
-      tag: data.tag,
-      renotify: true,
-      data: { url: data.url },
-    })
-  );
+  const opcoes = {
+    body: data.body,
+    icon: data.icon,
+    badge: data.badge,
+    data: { url: data.url },
+  };
+  // Sem tag cada notificação aparece separada; com tag a nova substitui a anterior e toca de novo
+  if (data.tag) {
+    opcoes.tag = data.tag;
+    opcoes.renotify = true;
+  }
+
+  event.waitUntil(self.registration.showNotification(data.title, opcoes));
 });
 
 self.addEventListener('notificationclick', (event) => {

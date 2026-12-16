@@ -1,0 +1,38 @@
+<div data-push-card class="bg-base-100 border border-base-300/40 rounded-3xl shadow-sm p-5 {{ classe_extra }}">
+    <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <i class="bi bi-phone-vibrate text-lg"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+            <h3 class="font-bold text-base-content">Notificações neste aparelho</h3>
+            <p data-push-status class="text-sm text-base-content/70" role="status">Verificando…</p>
+        </div>
+    </div>
+
+    <div data-push-ajuda class="hidden mt-3 text-sm bg-base-200 rounded-2xl p-3 text-base-content/80">
+        <ol data-push-ajuda-item="ios_instalar" class="hidden list-decimal pl-5 space-y-1">
+            <li>Abra este site no <strong>Safari</strong>.</li>
+            <li>Toque em <strong>Compartilhar</strong> <i class="bi bi-box-arrow-up"></i> e em <strong>Adicionar à Tela de Início</strong>.</li>
+            <li>Abra o app pelo ícone novo e volte nesta tela para ativar.</li>
+        </ol>
+        <p data-push-ajuda-item="bloqueado" class="hidden">
+            Para liberar: no Chrome, toque no ícone ao lado do endereço do site → <strong>Permissões</strong> →
+            <strong>Notificações</strong> → <strong>Permitir</strong>. No iPhone: <strong>Ajustes</strong> →
+            <strong>Notificações</strong> → <strong>Lista Presentes</strong>. Depois recarregue esta página.
+        </p>
+    </div>
+
+    <div data-push-botoes class="flex flex-wrap gap-2 mt-4">
+        <button type="button" data-push-ativar class="btn btn-primary btn-sm rounded-xl gap-2 hidden">
+            <i class="bi bi-bell"></i> Ativar notificações
+        </button>
+        <button type="button" data-push-testar class="btn btn-outline btn-primary btn-sm rounded-xl gap-2 hidden">
+            <i class="bi bi-send"></i> Enviar notificação de teste
+        </button>
+        <button type="button" data-push-desativar class="btn btn-ghost btn-sm rounded-xl gap-2 hidden">
+            <i class="bi bi-bell-slash"></i> Desativar neste aparelho
+        </button>
+    </div>
+
+    <p data-push-msg class="text-sm mt-3 hidden" aria-live="polite"></p>
+</div>

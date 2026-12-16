@@ -39,15 +39,21 @@ def gerar_chaves_vapid():
     return b64url(publica), b64url(privada)
 
 
-def enviar_push(usuario, mensagem, url='/notificacoes/', titulo='Lista de Presentes'):
-    """Envia a mensagem para todas as assinaturas do usuario. Retorna quantas foram entregues."""
+def enviar_push(usuario, mensagem, url='/notificacoes/', titulo='Lista de Presentes', tag=None):
+    """Envia a mensagem para todas as assinaturas do usuario. Retorna quantas foram entregues.
+
+    Com `tag`, uma notificacao nova substitui a anterior de mesma tag no aparelho.
+    """
     from pywebpush import webpush, WebPushException
     from .models import PushSubscription
 
     if not push_configurado():
         return 0
 
-    payload = json.dumps({'title': titulo, 'body': mensagem, 'url': url})
+    dados = {'title': titulo, 'body': mensagem, 'url': url}
+    if tag:
+        dados['tag'] = tag
+    payload = json.dumps(dados)
     email = settings.VAPID_ADMIN_EMAIL
     claims = {'sub': email if email.startswith('mailto:') else f'mailto:{email}'}
 
