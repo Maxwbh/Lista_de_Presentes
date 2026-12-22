@@ -199,6 +199,9 @@ def login_view(request):
             usuario = authenticate(request, username=email, password=password)
             if usuario:
                 login(request, usuario)
+                if not request.POST.get('remember'):
+                    # Sem "Lembrar-me" o login termina ao fechar o navegador
+                    request.session.set_expiry(0)
                 # Respeitar ?next= (ex.: links de convite de grupo abertos deslogado)
                 from django.utils.http import url_has_allowed_host_and_scheme
                 next_url = request.POST.get('next') or request.GET.get('next')

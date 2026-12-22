@@ -10,6 +10,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-CHANGE-THIS-IN-PRODUCTION')
+# Ao trocar a SECRET_KEY, coloque a antiga aqui (separadas por vírgula) para
+# que quem já está logado não seja desconectado.
+SECRET_KEY_FALLBACKS = [k.strip() for k in os.getenv('SECRET_KEY_FALLBACKS', '').split(',') if k.strip()]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
@@ -54,6 +57,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'presentes.sessao.RenovarSessaoMiddleware',  # "Lembrar-me": renova a validade do login a cada dia de uso
     'allauth.account.middleware.AccountMiddleware',  # Django-allauth middleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -447,6 +451,13 @@ ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
 ACCOUNT_EMAIL_VERIFICATION = 'optional'  # 'mandatory', 'optional', ou 'none'
 ACCOUNT_SESSION_REMEMBER = True
+
+# Sessão no banco: o login sobrevive quando o Render dorme, reinicia ou faz
+# deploy (desde que a SECRET_KEY continue a mesma). Com "Lembrar-me" o login
+# vale SESSAO_DIAS e é renovado a cada dia de uso (presentes/sessao.py); sem
+# marcar, termina ao fechar o navegador.
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = int(os.getenv('SESSAO_DIAS', '180')) * 24 * 60 * 60
 ACCOUNT_LOGOUT_ON_GET = False
 
 # Social account settings

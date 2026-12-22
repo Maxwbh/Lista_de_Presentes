@@ -904,6 +904,84 @@ class MercadoLivreAPITest(TestCase):
         self.assertEqual(MercadoLivreToken.objects.get().refresh_token, 'ref')
 
 
+class LembrarMeTest(TestCase):
+    """O login com "Lembrar-me" dura SESSAO_DIAS, renova com o uso e não depende do processo do servidor."""
+
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user(
+            email='lembrar@exemplo.com', username='lembrar', password='SenhaForte!2026',
+        )
+        grupo = Grupo.objects.create(nome='Familia Lembrar')
+        GrupoMembro.objects.create(grupo=grupo, usuario=self.usuario)
+        self.usuario.grupo_ativo = grupo
+        self.usuario.save()
+
+    def _entrar(self, lembrar):
+        dados = {'email': 'lembrar@exemplo.com', 'password': 'SenhaForte!2026'}
+        if lembrar:
+            dados['remember'] = '1'
+        resposta = self.client.post(reverse('login'), dados)
+        self.assertEqual(resposta.status_code, 302)
+        return resposta
+
+    def test_caixa_vem_marcada(self):
+        self.assertContains(self.client.get(reverse('login')), 'name="remember" value="1" checked')
+
+    def test_com_lembrar_o_cookie_dura_os_dias_configurados(self):
+        from django.conf import settings
+
+        resposta = self._entrar(lembrar=True)
+        cookie = resposta.cookies[settings.SESSION_COOKIE_NAME]
+        self.assertEqual(int(cookie['max-age']), settings.SESSION_COOKIE_AGE)
+        self.assertGreaterEqual(settings.SESSION_COOKIE_AGE, 90 * 24 * 60 * 60)
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+
+    def test_sem_lembrar_termina_ao_fechar_o_navegador(self):
+        from django.conf import settings
+
+        resposta = self._entrar(lembrar=False)
+        self.assertEqual(resposta.cookies[settings.SESSION_COOKIE_NAME]['max-age'], '')
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+    def test_login_fica_no_banco_e_vale_em_outro_processo(self):
+        # Simula o Render reiniciando: um cliente novo, só com o cookie, continua logado
+        from django.conf import settings
+        from django.contrib.sessions.models import Session
+        from django.test import Client
+
+        self._entrar(lembrar=True)
+        chave = self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        self.assertTrue(Session.objects.filter(session_key=chave).exists())
+        outro = Client()
+        outro.cookies[settings.SESSION_COOKIE_NAME] = chave
+        self.assertEqual(outro.get(reverse('editar_perfil')).status_code, 200)
+
+    def test_uso_em_outro_dia_renova_a_validade(self):
+        from django.conf import settings
+        from django.utils import timezone
+
+        from .sessao import CHAVE_RENOVACAO
+
+        self._entrar(lembrar=True)
+        sessao = self.client.session
+        sessao[CHAVE_RENOVACAO] = '2000-01-01'
+        sessao.save()
+        resposta = self.client.get(reverse('editar_perfil'))
+        self.assertIn(settings.SESSION_COOKIE_NAME, resposta.cookies)
+        self.assertEqual(int(resposta.cookies[settings.SESSION_COOKIE_NAME]['max-age']), settings.SESSION_COOKIE_AGE)
+        self.assertEqual(self.client.session[CHAVE_RENOVACAO], timezone.localdate().isoformat())
+        # No mesmo dia não regrava a sessão a cada página
+        self.assertNotIn(settings.SESSION_COOKIE_NAME, self.client.get(reverse('editar_perfil')).cookies)
+
+    def test_sessao_sem_lembrar_nao_e_renovada(self):
+        from django.conf import settings
+
+        self._entrar(lembrar=False)
+        self.client.get(reverse('editar_perfil'))
+        resposta = self.client.get(reverse('editar_perfil'))
+        self.assertNotIn(settings.SESSION_COOKIE_NAME, resposta.cookies)
+
+
 class PushRotasTest(TestCase):
     """Rotas usadas pelo cartão "Notificações neste aparelho" e pela sincronização do base.html."""
 
@@ -2866,6 +2944,8 @@ class ListagemSemBase64Test(TestCase):
     def test_quantidade_de_consultas_nao_cresce_com_as_imagens(self):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
+        # A primeira página do dia renova o login (presentes/sessao.py); fica fora da contagem
+        self.client.get(reverse('lista_usuarios'))
         with CaptureQueriesContext(connection) as antes:
             self.client.get(reverse('lista_usuarios'))
         for i in range(5):
