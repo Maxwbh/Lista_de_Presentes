@@ -164,6 +164,9 @@ set +o pipefail
 echo "🖼️  Moving images to Supabase Storage..."
 python manage.py migrar_imagens_storage || echo "⚠️  Could not move images to Storage (they stay in the database)"
 
+# Apaga do banco só os logins já vencidos (quem está logado continua logado)
+python manage.py clearsessions || echo "⚠️  Could not clear expired sessions"
+
 # Verify migrations applied
 echo "✅ Verifying migrations..."
 python manage.py showmigrations | grep "\[ \]" && echo "⚠️  WARNING: Some migrations not applied!" || echo "✅ All migrations applied successfully"
