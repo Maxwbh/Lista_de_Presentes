@@ -407,6 +407,26 @@ class Presente(VersaoImagemMixin, models.Model):
         return next((o for o in self.ofertas if o.preco_sugerido and not o.preco_destoa), None)
 
     @cached_property
+    def loja_do_link(self):
+        """Nome da loja do link que o dono cadastrou (ex.: 'Amazon'), ou None sem link."""
+        if not self.url:
+            return None
+        from .services import IAService
+        return IAService.nome_loja_do_link(self.url)
+
+    @cached_property
+    def oferta_do_link(self):
+        """Oferta encontrada na própria página do link cadastrado (preço conferido), se houver."""
+        if not self.url:
+            return None
+        return next((o for o in self.ofertas if o.url_compra == self.url), None)
+
+    @cached_property
+    def outras_ofertas(self):
+        """Ofertas de outras lojas: a do link cadastrado já aparece no cartão do topo."""
+        return [o for o in self.ofertas if o is not self.oferta_do_link]
+
+    @cached_property
     def ofertas_conferidas_em(self):
         datas = [o.data_busca for o in self.ofertas if o.data_busca]
         return max(datas) if datas else None

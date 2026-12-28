@@ -185,7 +185,7 @@
     // Carregar imagem de URL
     async function loadImageFromUrl(url) {
         if (!url || !url.trim()) {
-            alert('Por favor, insira uma URL válida');
+            window.dialogo.avisar('Cole o endereço de uma imagem.', { tipo: 'aviso' });
             return;
         }
 
@@ -218,7 +218,7 @@
 
         } catch (error) {
             console.error('Erro ao carregar imagem:', error);
-            alert('Erro ao carregar imagem da URL: ' + error.message + '\n\nTente fazer download da imagem e fazer upload direto.');
+            window.dialogo.avisar('Não foi possível carregar a imagem: ' + error.message + '\nBaixe a imagem e envie o arquivo.', { tipo: 'erro', duracao: 8000 });
         } finally {
             loadFromUrlBtn.innerHTML = '<i class="bi bi-download"></i>';
             loadFromUrlBtn.disabled = false;

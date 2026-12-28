@@ -16,6 +16,8 @@ Cada pessoa monta a sua lista colando o link do produto. Os outros veem o que fa
 
 <img src="docs/images/ver-presentes.png" alt="Presentes do grupo, por membro" width="820">
 
+<sub>Telas com produtos, preços e fotos reais da KaBuM! (consultados em 28/12/2026). Pessoas e grupo de exemplo.</sub>
+
 </div>
 
 ---

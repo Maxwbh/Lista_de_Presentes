@@ -1,7 +1,7 @@
 import contextlib
 import json
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import StringIO
 from unittest import mock
 
@@ -982,6 +982,97 @@ class LembrarMeTest(TestCase):
         self.assertNotIn(settings.SESSION_COOKIE_NAME, resposta.cookies)
 
 
+class DialogosDoAppTest(TestCase):
+    """Confirmações e avisos usam a janela do app (data-confirmar / dialogo.avisar), não confirm() e alert()."""
+
+    NATIVO = r"\b(?:alert|confirm|prompt)\(\s*['\"]"
+
+    def setUp(self):
+        self.dono = Usuario.objects.create_user(email='dono@exemplo.com', username='dono', password='x',
+                                                first_name='Ana')
+        self.outro = Usuario.objects.create_user(email='outro@exemplo.com', username='outro', password='x',
+                                                 first_name='Bia')
+        self.grupo = Grupo.objects.create(nome='Familia')
+        GrupoMembro.objects.create(grupo=self.grupo, usuario=self.dono, e_mantenedor=True)
+        GrupoMembro.objects.create(grupo=self.grupo, usuario=self.outro)
+        for u in (self.dono, self.outro):
+            u.grupo_ativo = self.grupo
+            u.save()
+        Presente.objects.create(grupo=self.grupo, usuario=self.dono, descricao='Livro', preco=10)
+        Presente.objects.create(grupo=self.grupo, usuario=self.outro, descricao='Caneca', preco=20)
+        self.client.force_login(self.dono)
+
+    def test_paginas_sem_confirm_ou_alert_do_navegador(self):
+        urls = (reverse('meus_presentes'), reverse('grupos_lista'), reverse('lista_usuarios'),
+                reverse('gerenciar_membros', args=[self.grupo.pk]), reverse('editar_grupo', args=[self.grupo.pk]),
+                reverse('adicionar_presente'))
+        for url in urls:
+            with self.subTest(url=url):
+                resposta = self.client.get(url)
+                self.assertEqual(resposta.status_code, 200)
+                html = resposta.content.decode()
+                self.assertNotRegex(html, self.NATIVO)
+                self.assertNotIn('onsubmit="return confirm', html)
+                self.assertIn('id="dialogo-app"', html)
+
+    def test_acoes_importantes_pedem_confirmacao_na_janela_do_app(self):
+        casos = (
+            (reverse('meus_presentes'), 'Atualizar os preços?'),
+            (reverse('grupos_lista'), 'Sair do grupo?'),
+            (reverse('gerenciar_membros', args=[self.grupo.pk]), 'Remover do grupo?'),
+            (reverse('gerenciar_membros', args=[self.grupo.pk]), 'Desativar o grupo?'),
+            (reverse('lista_usuarios'), 'Você já comprou este presente?'),
+        )
+        for url, titulo in casos:
+            with self.subTest(titulo=titulo):
+                self.assertContains(self.client.get(url), f'data-confirmar-titulo="{titulo}"')
+
+    def test_janela_disponivel_tambem_deslogado(self):
+        self.client.logout()
+        html = self.client.get(reverse('login')).content.decode()
+        self.assertIn('id="dialogo-app"', html)
+        self.assertIn('window.dialogo', html)
+        self.assertNotRegex(html, self.NATIVO)
+
+
+class GraficoPrecoOndeComprarTest(TestCase):
+    """A janela "Onde comprar" mostra o gráfico de evolução do preço (sumiu quando a janela foi refeita)."""
+
+    def setUp(self):
+        self.eu = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x')
+        self.ana = Usuario.objects.create_user(email='ana@exemplo.com', username='ana', password='x', first_name='Ana')
+        self.grupo = Grupo.objects.create(nome='Familia')
+        for u in (self.eu, self.ana):
+            GrupoMembro.objects.create(grupo=self.grupo, usuario=u)
+            u.grupo_ativo = self.grupo
+            u.save()
+        self.fone = Presente.objects.create(grupo=self.grupo, usuario=self.ana, descricao='Fone', preco=289)
+        for preco in (329.9, 319.9, 289):
+            PrecoHistorico.objects.create(presente=self.fone, preco=preco, loja='KaBuM!')
+        self.livro = Presente.objects.create(grupo=self.grupo, usuario=self.ana, descricao='Livro', preco=40)
+        PrecoHistorico.objects.create(presente=self.livro, preco=40, loja='Amazon')
+        self.client.force_login(self.eu)
+
+    def _janela(self, html, presente):
+        inicio = html.index(f'id="modalOndeComprar{presente.pk}"')
+        return html[inicio:html.index('</dialog>', inicio)]
+
+    def test_grafico_na_janela_da_lista_do_grupo_e_da_pagina_do_membro(self):
+        for url in (reverse('lista_usuarios'), reverse('presentes_usuario', args=[self.ana.pk])):
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                janela = self._janela(html, self.fone)
+                self.assertIn('data-grafico-preco', janela)
+                self.assertIn('<polyline points="', janela)
+                self.assertIn('Mín R$ 289,00 · Máx R$ 329,90', janela)
+                # Coordenadas SVG com ponto decimal, mesmo em pt-br
+                self.assertNotRegex(janela, r'points="[^"]*\d,\d+,')
+
+    def test_sem_grafico_com_um_preco_so(self):
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertNotIn('data-grafico-preco', self._janela(html, self.livro))
+
+
 class PushRotasTest(TestCase):
     """Rotas usadas pelo cartão "Notificações neste aparelho" e pela sincronização do base.html."""
 
@@ -1787,6 +1878,38 @@ class DecathlonScraperTest(TestCase):
     def test_remove_parametros_de_rastreio_da_url(self):
         _, _, get = self._extrair('https://www.decathlon.com.br/luva-8948970/p?utm_source=chatgpt.com&skuId=3')
         self.assertEqual(get.call_args[0][0], 'https://www.decathlon.com.br/luva-8948970/p?skuId=3')
+
+
+class KabumScraperTest(TestCase):
+    """KaBuM: o preço e a foto grande vêm do JSON-LD (a página não tem mais o preço em classes CSS)."""
+
+    HTML = (
+        '<html><head><title>Câmera Instax Mini 12 | KaBuM!</title>'
+        '<meta property="og:image" content="https://images.kabum.com.br/produtos/fotos/1080044/instax_m.jpg">'
+        '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product",'
+        ' "@id": "https://www.kabum.com.br/produto/1080044",'
+        ' "name": "Câmera Instantânea Fujifilm Instax Mini 12, Branco - 705069129",'
+        ' "image": "https://images.kabum.com.br/produtos/fotos/1080044/instax_g.jpg",'
+        ' "offers": {"@type": "Offer", "priceCurrency": "BRL", "price": 499.9,'
+        ' "availability": "https://schema.org/InStock"}}</script>'
+        '<script type="application/ld+json">{"@type": "BreadcrumbList", "itemListElement": []}</script>'
+        '</head><body><h1 class="text-sm">Câmera Instantânea Fujifilm Instax Mini 12, Branco - 705069129</h1>'
+        '<b class="text-xs">Economize R$ 55,54</b></body></html>'
+    ).encode()
+
+    def test_le_preco_e_foto_do_json_ld(self):
+        url = 'https://www.kabum.com.br/produto/1080044/camera-instantanea-fujifilm-instax-mini-12'
+        resposta = mock.Mock(url=url, content=self.HTML, status_code=200)
+        resposta.raise_for_status.return_value = None
+        with mock.patch('presentes.scrapers.requests.get', return_value=resposta), \
+                mock.patch('presentes.github_helper.criar_issue_erro_geral') as criar_issue:
+            resultado = ScraperFactory.extract_product_info(url)
+        self.assertTrue(resultado['success'])
+        self.assertFalse(resultado['used_generic_scraper'])
+        self.assertEqual(resultado['titulo'], 'Câmera Instantânea Fujifilm Instax Mini 12, Branco - 705069129')
+        self.assertEqual(resultado['preco'], 499.9)
+        self.assertEqual(resultado['imagem_url'], 'https://images.kabum.com.br/produtos/fotos/1080044/instax_g.jpg')
+        criar_issue.assert_not_called()
 
 
 class LimparUrlRastreioTest(TestCase):
@@ -2813,17 +2936,17 @@ class EscapeDeNomesTest(TestCase):
         self.assertNotIn('<img', html)
         self.assertNotIn('onerror', html)
 
-    def test_nome_do_grupo_em_confirm_e_escapado_para_js(self):
+    def test_nome_do_grupo_na_confirmacao_e_escapado(self):
         usuario = Usuario.objects.create_user(email='a@exemplo.com', username='a', password='x')
-        grupo = Grupo.objects.create(nome="Fam');alert(1);//")
+        grupo = Grupo.objects.create(nome='Fam" onmouseover="alert(1)')
         GrupoMembro.objects.create(grupo=grupo, usuario=usuario, e_mantenedor=True)
         self.client.force_login(usuario)
         for url in (reverse('grupos_lista'), reverse('gerenciar_membros', args=[grupo.pk])):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                # Dentro de confirm('...') o nome so pode aparecer escapado para JS
-                self.assertNotRegex(html, r"confirm\('[^']*Fam&#x27;")
-                self.assertIn('Fam\\u0027)', html)
+                # O nome vai num atributo data-confirmar: as aspas não podem fechar o atributo
+                self.assertNotIn('Fam" onmouseover', html)
+                self.assertRegex(html, r'data-confirmar="[^"]*Fam&quot; onmouseover=&quot;alert\(1\)')
 
 
 class CronTokenTest(TestCase):
@@ -3053,6 +3176,15 @@ class FluxosDePresentesTest(TestCase):
         resposta = self.client.get(reverse('notificacoes'))
         self.assertEqual(resposta.context['total_nao_lidas'], 1)
         self.assertEqual(self.client.get(reverse('notificacoes_json')).json()['count'], 0)
+
+    def test_data_da_notificacao_com_as_e_hora(self):
+        notificacao = Notificacao.objects.create(grupo=self.grupo, usuario=self.eu, mensagem='Oi')
+        quando = timezone.make_aware(datetime(2026, 12, 28, 18, 52, 49))
+        Notificacao.objects.filter(pk=notificacao.pk).update(data_notificacao=quando)
+        html = self.client.get(reverse('notificacoes')).content.decode()
+        # "às" escrito sem escape vira "à" + os segundos ("à49")
+        self.assertIn('28/12/2026 às 18:52', html)
+        self.assertNotIn('à49', html)
 
     def test_compras_do_grupo_em_json(self):
         presente = Presente.objects.create(grupo=self.grupo, usuario=self.outro, descricao='Bola', preco=20)
@@ -3719,14 +3851,50 @@ class FluxoDeCompraTest(TestCase):
         self.assertIn('O Livro das Mulheres', html)
         self.assertIn('confira se é o mesmo produto', html)
         self.assertIn('Preços conferidos em', html)
-        self.assertIn('Abrir o link que Ana cadastrou', html)
+        self.assertIn('Loja escolhida por Ana', html)
         self.assertIn('Procurar preço em outras lojas', html)
         self.assertIn(f'action="{reverse("marcar_comprado", args=[self.livro.pk])}"', html)
+
+    def _janela(self, url):
+        html = self.client.get(url).content.decode()
+        inicio = html.index(f'id="modalOndeComprar{self.livro.pk}"')
+        return html[inicio:html.index('</dialog>', inicio)]
+
+    def test_loja_cadastrada_pelo_dono_no_topo_da_janela(self):
+        self._oferta('Amazon', '41.50', 'O Poder do Hábito - capa comum', url=self.livro.url)
+        self._oferta('Magazine Luiza', '39.90', 'O Poder do Hábito')
+        for url in (reverse('lista_usuarios'), reverse('presentes_usuario', args=[self.ana.pk])):
+            with self.subTest(url=url):
+                janela = self._janela(url)
+                topo = janela.index('data-loja-do-dono')
+                self.assertLess(topo, janela.index('Magazine Luiza'))
+                cartao = janela[topo:janela.index('Magazine Luiza')]
+                self.assertIn('Loja escolhida por Ana', cartao)
+                self.assertIn('Amazon', cartao)
+                self.assertIn('R$ 41,50', cartao)  # preço conferido na página do link
+                self.assertIn(f'href="{self.livro.url}"', cartao)
+                # A oferta do link não se repete entre as outras lojas
+                self.assertEqual(janela.count(f'href="{self.livro.url}"'), 1)
+                self.assertIn('Outras lojas', janela)
+
+    def test_link_sem_preco_conferido_mostra_o_preco_de_referencia(self):
+        janela = self._janela(reverse('lista_usuarios'))
+        cartao = janela[janela.index('data-loja-do-dono'):]
+        self.assertIn('Amazon', cartao)
+        self.assertIn('R$ 44,90', cartao)
+        self.assertIn('preço de referência', cartao)
+        self.assertIn('Ainda não encontramos outras lojas', janela)
+
+    def test_presente_sem_link_nao_tem_cartao_da_loja(self):
+        Presente.objects.filter(pk=self.livro.pk).update(url=None)
+        janela = self._janela(reverse('lista_usuarios'))
+        self.assertNotIn('data-loja-do-dono', janela)
+        self.assertIn('Ainda não encontramos lojas', janela)
 
     def test_sem_lojas_oferece_procurar_preco(self):
         html = self.client.get(reverse('lista_usuarios')).content.decode()
         self.assertIn(f'id="modalOndeComprar{self.livro.pk}"', html)
-        self.assertIn('Ainda não encontramos lojas', html)
+        self.assertIn('Ainda não encontramos outras lojas', html)
         self.assertIn('google.com/search?tbm=shop&amp;q=Livro%20O%20Poder%20do%20H%C3%A1bito', html)
 
     def test_ja_comprei_volta_para_o_mesmo_presente(self):

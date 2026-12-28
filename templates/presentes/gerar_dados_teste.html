@@ -100,7 +100,8 @@
                 </li>
             </ul>
 
-            <form method="post" onsubmit="return confirm('Tem certeza que deseja gerar os dados de teste?\n\nSerao criados usuarios, presentes com imagens, sugestoes de loja, historico de precos, compras e notificacoes.');">
+            <form method="post" data-confirmar-titulo="Gerar os dados de teste?" data-confirmar-botao="Gerar" data-confirmar-icone="bi-database-fill-add"
+                  data-confirmar="Serão criados usuários, presentes com imagens, sugestões de loja, histórico de preços, compras e notificações.">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-primary btn-lg rounded-xl gap-2 shadow-lg">
                     <i class="bi bi-database-fill-add"></i>

@@ -96,7 +96,8 @@
                             </a>
                         {% endif %}
                         <form method="post" action="{% url 'sair_grupo' grupo.pk %}" class="flex-1"
-                              onsubmit="return confirm('Deseja realmente sair do grupo {{ grupo.nome|escapejs }}?')">
+                              data-confirmar="Você vai sair do grupo {{ grupo.nome }}."
+                              data-confirmar-titulo="Sair do grupo?" data-confirmar-botao="Sair do grupo" data-confirmar-tipo="perigo" data-confirmar-icone="bi-box-arrow-right">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-ghost btn-sm text-error w-full gap-1">
                                 <i class="bi bi-box-arrow-right"></i> Sair

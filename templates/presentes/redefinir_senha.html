@@ -57,8 +57,11 @@
                         </label>
                         <label class="input input-bordered flex items-center gap-2">
                             <i class="bi bi-lock text-base-content/40"></i>
-                            <input type="password" autocomplete="new-password" name="confirmar_senha" id="confirmar_senha" class="grow" placeholder="Confirme sua nova senha" required minlength="4">
+                            <input type="password" autocomplete="new-password" name="confirmar_senha" id="confirmar_senha" class="grow" placeholder="Confirme sua nova senha" required minlength="4" aria-describedby="erro-confirmar-senha">
                         </label>
+                        <p id="erro-confirmar-senha" class="hidden text-error text-sm mt-1.5 flex items-center gap-1" role="alert">
+                            <i class="bi bi-exclamation-circle"></i> As senhas não são iguais.
+                        </p>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-full btn-lg rounded-xl text-white">
@@ -101,9 +104,12 @@
         const novaSenha = document.getElementById('nova_senha').value;
         const confirmarSenha = document.getElementById('confirmar_senha').value;
 
-        if (novaSenha !== confirmarSenha) {
+        const erro = document.getElementById('erro-confirmar-senha');
+        const diferentes = novaSenha !== confirmarSenha;
+        erro.classList.toggle('hidden', !diferentes);
+        if (diferentes) {
             e.preventDefault();
-            alert('As senhas não conferem!');
+            document.getElementById('confirmar_senha').focus();
         }
     });
 </script>

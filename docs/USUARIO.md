@@ -2,6 +2,8 @@
 
 Este guia é para quem vai **usar** a Lista de Presentes, sem precisar entender de programação.
 
+> As telas deste guia mostram produtos, preços e fotos reais da KaBuM!, consultados em 28/12/2026. As pessoas e o grupo são de exemplo.
+
 🌐 Acesse: **https://lista-presentes-im4b.onrender.com**
 
 ---
@@ -15,6 +17,8 @@ Este guia é para quem vai **usar** a Lista de Presentes, sem precisar entender 
 > 💤 Se o site demorar uns 50 segundos para abrir, ele estava "dormindo" (o servidor gratuito desliga quando ninguém usa). Depois da primeira tela, fica rápido.
 
 ## 2. Entrar em um grupo
+
+<p align="center"><img src="images/manual/01-inicio.webp" alt="Tela inicial do grupo com as novidades" width="260"></p>
 
 Cada lista pertence a um **grupo** (a família, os amigos, o amigo secreto do trabalho...). Você pode participar de vários grupos e trocar de grupo no seletor no topo da tela.
 
@@ -31,6 +35,11 @@ Vá em **Meus Presentes › Adicionar Presente**:
 3. Sem link? Tudo bem: escreva a descrição, o preço aproximado e adicione uma foto (upload, link da imagem ou Ctrl+V).
 4. Clique em **Adicionar Presente**.
 
+<p align="center">
+  <img src="images/manual/02-adicionar-presente.webp" alt="Link da KaBuM! preenchendo descrição, preço e foto" width="260">
+  <img src="images/manual/03-minha-lista.webp" alt="Minha lista de presentes" width="260">
+</p>
+
 > 📱 **No Android**, você pode compartilhar um produto direto do app ou do site da loja: toque em **Compartilhar** e escolha **Lista de Presentes**.
 
 Algumas lojas bloqueiam a leitura automática (por exemplo, anúncios do Mercado Livre fora do catálogo). Nesse caso, preencha o preço e a foto à mão.
@@ -39,9 +48,19 @@ Algumas lojas bloqueiam a leitura automática (por exemplo, anúncios do Mercado
 
 1. Vá em **Ver Presentes**. Você vê as listas dos outros membros do grupo, **por membro** ou **por produto**.
 2. Use a busca, a ordenação e o filtro de preço para encontrar algo.
-3. Abra o link da loja, compre e volte para clicar em **Marcar como Comprado**.
+3. Toque em **Onde comprar**. Primeiro aparece a **loja que a pessoa escolheu** (o link que ela cadastrou); depois, outras lojas, do menor para o maior preço. Abra a loja com **Ir à loja**.
+4. Depois de comprar, toque em **Já comprei este presente** e confirme com **Sim, já comprei**.
 
 Assim, todo mundo vê que aquele presente já foi comprado e **ninguém compra repetido**.
+
+<p align="center">
+  <img src="images/manual/04-ver-presentes.webp" alt="Presentes do grupo por produto" width="260">
+  <img src="images/manual/05-lista-de-alguem.webp" alt="Lista de uma pessoa do grupo" width="260">
+</p>
+<p align="center">
+  <img src="images/manual/06-onde-comprar.webp" alt="Onde comprar, com o melhor preço em destaque" width="260">
+  <img src="images/manual/07-confirmar-compra.webp" alt="Confirmação de compra" width="260">
+</p>
 
 ## 5. A surpresa
 
@@ -54,11 +73,15 @@ Assim, todo mundo vê que aquele presente já foi comprado e **ninguém compra r
 - O selo de **temperatura** indica o momento: 🔥 o preço caiu, ➖ estável, ❄️ o preço subiu.
 - Em **Sugestões de compra**, o sistema procura onde comprar mais barato.
 
+<p align="center"><img src="images/manual/08-precos.webp" alt="Sugestões de compra e evolução do preço" width="260"></p>
+
 ## 7. Avisos
 
 - 🔔 O sino no topo mostra as notificações do grupo.
-- Ative as **notificações no celular** quando o navegador perguntar, para receber os avisos mesmo com o site fechado.
+- Para receber os avisos mesmo com o site fechado, vá em **Notificações** (ou **Editar perfil**) e toque em **Ativar** no cartão **Notificações neste aparelho**. No iPhone, instale o app na tela de início antes (veja o item 8).
 - Você também recebe e-mail de boas-vindas, de recuperação de senha e quando um presente seu é comprado.
+
+<p align="center"><img src="images/manual/09-avisos.webp" alt="Notificações do grupo" width="260"></p>
 
 ## 8. Instalar como app
 
@@ -80,7 +103,7 @@ Só as pessoas do mesmo grupo. Cada grupo tem os seus dados separados.
 **Posso estar em mais de um grupo?**
 Sim. Troque de grupo pelo seletor no topo da tela. A lista e os presentes mostrados são os do grupo ativo.
 
-**Marquei como comprado por engano. E agora?**
+**Marquei "Já comprei" por engano. E agora?**
 Peça para um administrador do grupo ou do site ajustar. O dono da lista só fica sabendo que o presente foi comprado, não por quem.
 
 **O preço ou a foto vieram errados.**
