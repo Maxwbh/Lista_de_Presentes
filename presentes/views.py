@@ -1053,6 +1053,10 @@ def presentes_usuario_view(request, user_id):
     except EmptyPage:
         presentes = paginator.page(paginator.num_pages)
 
+    # Gráfico de evolução de preço na janela "Onde comprar" de cada presente
+    for p in presentes:
+        p.sparkline = _montar_sparkline(list(p.historico_precos.all()), largura=500, altura=190)
+
     return render(request, 'presentes/presentes_usuario.html', {
         'usuario_presente': usuario,
         'presentes': presentes,

@@ -286,6 +286,145 @@
     </script>
     {% endif %}
 
+    <!-- Confirmações e avisos no visual do app (no lugar de confirm() e alert() do navegador) -->
+    <dialog id="dialogo-app" class="modal modal-bottom sm:modal-middle" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-mensagem">
+        <div class="modal-box rounded-t-3xl sm:rounded-3xl p-6 sm:max-w-md">
+            <div class="flex items-start gap-4">
+                <div data-dialogo-icone class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl bg-primary/10 text-primary">
+                    <i class="bi bi-question-circle"></i>
+                </div>
+                <div class="min-w-0 pt-0.5">
+                    <h3 id="dialogo-titulo" class="font-extrabold text-lg leading-tight text-base-content"></h3>
+                    <p id="dialogo-mensagem" class="text-sm text-base-content/70 mt-1.5 whitespace-pre-line break-words"></p>
+                </div>
+            </div>
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
+                <button type="button" data-dialogo-cancelar class="btn btn-ghost rounded-xl sm:min-w-24">Cancelar</button>
+                <button type="button" data-dialogo-confirmar class="btn btn-primary rounded-xl sm:min-w-24">Confirmar</button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button type="submit" tabindex="-1" aria-label="Fechar">Fechar</button></form>
+    </dialog>
+    <div id="avisos-app" class="toast toast-top toast-center z-[100] w-full max-w-md px-4 pt-20 sm:pt-4 pointer-events-none" aria-live="polite"></div>
+
+    <script>
+        window.dialogo = (function () {
+            const janela = document.getElementById('dialogo-app');
+            const titulo = document.getElementById('dialogo-titulo');
+            const mensagem = document.getElementById('dialogo-mensagem');
+            const icone = janela.querySelector('[data-dialogo-icone]');
+            const botaoOk = janela.querySelector('[data-dialogo-confirmar]');
+            const botaoCancelar = janela.querySelector('[data-dialogo-cancelar]');
+            const avisos = document.getElementById('avisos-app');
+            const estilos = {
+                normal: { icone: 'bi-question-circle', cor: 'bg-primary/10 text-primary', botao: 'btn-primary' },
+                perigo: { icone: 'bi-exclamation-triangle', cor: 'bg-error/10 text-error', botao: 'btn-error' },
+                sucesso: { icone: 'bi-bag-check', cor: 'bg-primary/10 text-primary', botao: 'btn-primary' },
+            };
+            let responder = null;
+
+            function terminar(valor) {
+                if (!responder) return;
+                const r = responder;
+                responder = null;
+                if (janela.open) janela.close();
+                r(valor);
+            }
+
+            botaoOk.addEventListener('click', () => terminar(true));
+            botaoCancelar.addEventListener('click', () => terminar(false));
+            // Esc, toque fora da janela ou botão voltar fecham como "Cancelar"
+            janela.addEventListener('close', () => terminar(false));
+
+            function confirmar(opcoes) {
+                if (typeof opcoes === 'string') opcoes = { mensagem: opcoes };
+                terminar(false);
+                const estilo = estilos[opcoes.tipo] || estilos.normal;
+                titulo.textContent = opcoes.titulo || 'Confirmar';
+                mensagem.textContent = opcoes.mensagem || '';
+                mensagem.classList.toggle('hidden', !opcoes.mensagem);
+                icone.className = 'w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl ' + estilo.cor;
+                icone.innerHTML = '<i class="bi ' + (opcoes.icone || estilo.icone) + '"></i>';
+                botaoOk.className = 'btn rounded-xl sm:min-w-24 ' + estilo.botao;
+                botaoOk.textContent = opcoes.botao || 'Confirmar';
+                botaoCancelar.textContent = opcoes.cancelar || 'Cancelar';
+                return new Promise(function (resolve) {
+                    responder = resolve;
+                    if (typeof janela.showModal === 'function') janela.showModal();
+                    else janela.setAttribute('open', '');
+                    // Em ação perigosa o foco começa no "Cancelar"
+                    (opcoes.tipo === 'perigo' ? botaoCancelar : botaoOk).focus();
+                });
+            }
+
+            const tiposAviso = {
+                sucesso: ['text-success', 'bi-check-circle-fill'],
+                erro: ['text-error', 'bi-x-circle-fill'],
+                aviso: ['text-warning', 'bi-exclamation-triangle-fill'],
+                info: ['text-info', 'bi-info-circle-fill'],
+            };
+
+            // Aviso flutuante que some sozinho (ou fica até o toque, quando tem um botão de ação)
+            function avisar(texto, opcoes) {
+                opcoes = opcoes || {};
+                const [classe, simbolo] = tiposAviso[opcoes.tipo] || tiposAviso.info;
+                const caixa = document.createElement('div');
+                caixa.setAttribute('role', opcoes.tipo === 'erro' ? 'alert' : 'status');
+                caixa.className = 'flex items-center gap-3 w-full bg-base-100 text-base-content border border-base-300 shadow-xl rounded-2xl pl-4 pr-2 py-3 text-sm pointer-events-auto animate-fade-in';
+                const i = document.createElement('i');
+                i.className = 'bi ' + simbolo + ' text-xl shrink-0 ' + classe;
+                const span = document.createElement('span');
+                span.className = 'flex-1 text-left whitespace-pre-line break-words';
+                span.textContent = texto;
+                caixa.append(i, span);
+                const fechar = () => caixa.remove();
+                if (opcoes.acao) {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'btn btn-sm btn-primary rounded-xl';
+                    b.textContent = opcoes.acao.texto;
+                    b.addEventListener('click', () => { fechar(); opcoes.acao.aoClicar(); });
+                    caixa.append(b);
+                }
+                const x = document.createElement('button');
+                x.type = 'button';
+                x.className = 'btn btn-ghost btn-xs btn-circle';
+                x.setAttribute('aria-label', 'Fechar aviso');
+                x.innerHTML = '<i class="bi bi-x-lg"></i>';
+                x.addEventListener('click', fechar);
+                caixa.append(x);
+                avisos.append(caixa);
+                if (!opcoes.acao) setTimeout(fechar, opcoes.duracao || 4500);
+                return fechar;
+            }
+
+            // Formulários com data-confirmar="mensagem" pedem confirmação antes de enviar.
+            // Opcionais: data-confirmar-titulo, data-confirmar-botao, data-confirmar-cancelar,
+            // data-confirmar-tipo (perigo | sucesso) e data-confirmar-icone.
+            document.addEventListener('submit', async function (e) {
+                const form = e.target;
+                if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirmar')) return;
+                if (form.dataset.confirmado === '1') {
+                    delete form.dataset.confirmado;
+                    return;
+                }
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const d = form.dataset;
+                const ok = await confirmar({
+                    mensagem: d.confirmar, titulo: d.confirmarTitulo, botao: d.confirmarBotao,
+                    cancelar: d.confirmarCancelar, tipo: d.confirmarTipo, icone: d.confirmarIcone,
+                });
+                if (!ok) return;
+                form.dataset.confirmado = '1';
+                if (typeof form.requestSubmit === 'function') form.requestSubmit(e.submitter || undefined);
+                else form.submit();
+            }, true);
+
+            return { confirmar, avisar };
+        })();
+    </script>
+
     <!-- PWA Service Worker + Push Notifications -->
     <script>
         if ('serviceWorker' in navigator) {
@@ -301,10 +440,13 @@
                             const w = reg.installing;
                             w.addEventListener('statechange', () => {
                                 if (w.state === 'installed' && navigator.serviceWorker.controller) {
-                                    if (confirm('Nova versão disponível! Atualizar agora?')) {
-                                        w.postMessage({ type: 'SKIP_WAITING' });
-                                        window.location.reload();
-                                    }
+                                    window.dialogo.avisar('Nova versão do app disponível.', {
+                                        tipo: 'info',
+                                        acao: {
+                                            texto: 'Atualizar',
+                                            aoClicar: () => { w.postMessage({ type: 'SKIP_WAITING' }); window.location.reload(); },
+                                        },
+                                    });
                                 }
                             });
                         });

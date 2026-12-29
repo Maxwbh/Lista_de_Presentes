@@ -683,8 +683,11 @@ class KabumScraper(BaseScraper):
                 titulo = candidate.get_text(strip=True)
                 break
 
-        # Preço
-        price_candidates = [
+        # Preço: a página atual traz o preço só no JSON-LD (schema.org
+        # Offer, o valor à vista no Pix); as classes CSS ficam de reserva
+        # para o layout antigo
+        preco = self.preco_dados_estruturados(soup, titulo=titulo, url=url)
+        price_candidates = [] if preco else [
             soup.find('span', class_=re.compile('price|preco')),
             soup.find('h4', class_=re.compile('price|preco')),
         ]
@@ -696,10 +699,10 @@ class KabumScraper(BaseScraper):
                 if preco:
                     break
 
-        # Imagem
-        imagem_url = None
+        # Imagem: a do JSON-LD é a foto grande; og:image é a média
+        imagem_url = self.imagem_dados_estruturados(soup, titulo=titulo, url=url)
         og_image = soup.find('meta', property='og:image')
-        if og_image:
+        if not imagem_url and og_image:
             imagem_url = og_image.get('content')
 
         logger.info(f"Kabum - Título: {bool(titulo)}, Preço: {preco}, Imagem: {bool(imagem_url)}")

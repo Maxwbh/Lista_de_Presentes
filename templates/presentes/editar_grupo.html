@@ -189,7 +189,7 @@
             btn.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
             setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard"></i>'; }, 2000);
         }).catch(function() {
-            alert('Código: ' + codigo);
+            window.dialogo.avisar('Não foi possível copiar. O código é ' + codigo, { tipo: 'info', duracao: 10000 });
         });
     }
 </script>

@@ -481,7 +481,11 @@
                 .filter(([campo, chave]) => campo.value && campo.value !== valoresDaBusca[chave]);
             let substituir = linkNovo;
             if (linkNovo && digitados.length) {
-                substituir = confirm('Este link trouxe uma descrição e um preço. Trocar o que você já digitou?');
+                substituir = await window.dialogo.confirmar({
+                    titulo: 'Usar os dados do link?',
+                    mensagem: 'Este link trouxe uma descrição e um preço. Trocar o que você já digitou?',
+                    botao: 'Trocar', cancelar: 'Manter o meu', icone: 'bi-link-45deg',
+                });
             }
             valoresDaBusca.link = url;
             const preencher = (campo, chave, valor) => {

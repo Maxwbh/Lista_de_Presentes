@@ -129,7 +129,8 @@
                         </button>
                     </form>
                     <form method="post" action="{% url 'remover_membro' grupo.id membro.usuario.id %}"
-                          onsubmit="return confirm('Deseja realmente remover {{ membro.usuario.get_full_name|default:membro.usuario.email|escapejs }} do grupo?')">
+                          data-confirmar="{{ membro.usuario.get_full_name|default:membro.usuario.email }} vai sair do grupo {{ grupo.nome }}."
+                          data-confirmar-titulo="Remover do grupo?" data-confirmar-botao="Remover" data-confirmar-tipo="perigo" data-confirmar-icone="bi-person-x">
                         {% csrf_token %}
                         <button aria-label="Remover do grupo" type="submit"
                            class="btn btn-ghost btn-sm btn-square rounded-xl text-base-content/70 hover:text-error hover:bg-error/10"
@@ -159,11 +160,12 @@
                 <i class="bi bi-pencil"></i> Editar Informações
             </a>
 
-            <form method="post" action="{% url 'toggle_ativo_grupo' grupo.id %}" class="inline">
+            <form method="post" action="{% url 'toggle_ativo_grupo' grupo.id %}" class="inline"
+                  {% if grupo.ativo %}data-confirmar="Os membros de {{ grupo.nome }} não poderão mais acessá-lo."
+                  data-confirmar-titulo="Desativar o grupo?" data-confirmar-botao="Desativar" data-confirmar-tipo="perigo" data-confirmar-icone="bi-pause-circle"{% endif %}>
                 {% csrf_token %}
                 {% if grupo.ativo %}
-                <button type="submit" class="btn btn-sm btn-ghost border border-error/30 text-error rounded-xl gap-1.5 text-xs font-semibold hover:bg-error/10"
-                        onclick="return confirm('Desativar o grupo {{ grupo.nome|escapejs }}? Os membros não poderão mais acessá-lo.')">
+                <button type="submit" class="btn btn-sm btn-ghost border border-error/30 text-error rounded-xl gap-1.5 text-xs font-semibold hover:bg-error/10">
                     <i class="bi bi-pause-circle"></i> Desativar Grupo
                 </button>
                 {% else %}
@@ -189,7 +191,7 @@ function copiarLink(btn) {
             btn.innerHTML = originalHTML;
         }, 2000);
     }).catch(function(err) {
-        alert('Erro ao copiar: ' + err);
+        window.dialogo.avisar('Não foi possível copiar. Selecione o link e copie manualmente.', { tipo: 'erro' });
     });
 }
 
@@ -211,7 +213,7 @@ function compartilharLink() {
     } else {
         const btn = document.querySelector('[onclick^="copiarLink"]');
         copiarLink(btn);
-        alert('Link copiado! Cole onde desejar compartilhar.');
+        window.dialogo.avisar('Link copiado! Cole onde quiser compartilhar.', { tipo: 'sucesso' });
     }
 }
 </script>

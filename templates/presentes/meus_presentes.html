@@ -41,7 +41,8 @@
 
     {% if presentes_ativos > 0 %}
     <form method="post" action="{% url 'atualizar_todos_precos' %}" class="inline"
-          onsubmit="return confirm('Deseja atualizar os preços de todos os {{ presentes_ativos }} presentes ativos?');">
+          data-confirmar="Vamos buscar o preço atual dos {{ presentes_ativos }} presentes ativos nas lojas."
+          data-confirmar-titulo="Atualizar os preços?" data-confirmar-botao="Atualizar" data-confirmar-icone="bi-arrow-clockwise">
         {% csrf_token %}
         <button type="submit" class="btn btn-secondary btn-outline gap-2 rounded-xl">
             <i class="bi bi-arrow-clockwise"></i>
