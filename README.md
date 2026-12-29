@@ -2,19 +2,42 @@
 
 # 🎁 Lista de Presentes
 
-**A lista de presentes da família, sem presente repetido e sem estragar a surpresa.**
+### Presentear ficou mais fácil. A surpresa continua.
 
-Cada pessoa monta a sua lista colando o link do produto. Os outros veem o que falta comprar, marcam o que compraram, e quem ganha não descobre o que vem.
+Crie a sua lista de desejos, compartilhe com a família e os amigos e veja quais presentes ainda estão disponíveis.
+Cole o link de uma loja, acompanhe o preço e ajude o grupo a evitar compras repetidas, sem estragar a surpresa de quem vai ganhar.
 
-[![Experimente agora](https://img.shields.io/badge/Experimente%20agora-lista--presentes-1D4ED8?style=for-the-badge&logo=googlechrome&logoColor=white)](https://lista-presentes-im4b.onrender.com)
+[![Experimentar agora](https://img.shields.io/badge/Experimentar%20agora-0B7A55?style=for-the-badge&logo=googlechrome&logoColor=white)](https://lista-presentes-im4b.onrender.com)
+[![Manual do usuário](https://img.shields.io/badge/Manual%20do%20usu%C3%A1rio-1D4ED8?style=for-the-badge&logo=readthedocs&logoColor=white)](docs/USUARIO.md)
+[![Instalação](https://img.shields.io/badge/Instala%C3%A7%C3%A3o-5F6C88?style=for-the-badge&logo=python&logoColor=white)](docs/development/INSTALACAO.md)
 
-![Tests](https://github.com/Maxwbh/Lista_de_Presentes/actions/workflows/tests.yml/badge.svg)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-0D1B4B.svg)
-![Django](https://img.shields.io/badge/django-5.2_LTS-0891B2.svg)
-![PWA](https://img.shields.io/badge/PWA-instal%C3%A1vel-06B6D4.svg)
-![License](https://img.shields.io/badge/license-MIT-5F6C88.svg)
+[![Testes](https://github.com/Maxwbh/Lista_de_Presentes/actions/workflows/tests.yml/badge.svg)](https://github.com/Maxwbh/Lista_de_Presentes/actions/workflows/tests.yml)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-0D1B4B.svg)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/django-5.2_LTS-0891B2.svg)](https://www.djangoproject.com/)
+[![PWA](https://img.shields.io/badge/PWA-instal%C3%A1vel-06B6D4.svg)](#-instale-no-celular)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-5F6C88.svg)](LICENSE)
 
-<img src="docs/images/ver-presentes.png" alt="Presentes do grupo, por membro" width="820">
+**No celular e no computador · Instalável como aplicativo · Código aberto**
+
+<table>
+  <tr>
+    <th>Minha lista</th>
+    <th>Adicionar presente</th>
+    <th>Presentes do grupo</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/manual/03-minha-lista.webp" alt="Minha lista de presentes no celular" width="240"></td>
+    <td><img src="docs/images/manual/02-adicionar-presente.webp" alt="Adicionar presente colando o link, no celular" width="240"></td>
+    <td><img src="docs/images/manual/04-ver-presentes.webp" alt="Presentes do grupo, por pessoa, no celular" width="240"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Organize os seus desejos</sub></td>
+    <td align="center"><sub>Cadastre pelo link da loja</sub></td>
+    <td align="center"><sub>Escolha o que presentear</sub></td>
+  </tr>
+</table>
+
+<img src="docs/images/ver-presentes.png" alt="Presentes do grupo no computador" width="820">
 
 <sub>Telas com produtos, preços e fotos reais da KaBuM! (consultados em 28/12/2026). Pessoas e grupo de exemplo.</sub>
 
@@ -22,118 +45,199 @@ Cada pessoa monta a sua lista colando o link do produto. Os outros veem o que fa
 
 ---
 
-## 💡 Por que usar
+## 🚀 Como funciona
 
-- 🎯 **Ninguém repete presente.** Quem compra marca o item, e o grupo inteiro vê que ele já foi.
-- 🤫 **A surpresa continua surpresa.** Você recebe aviso de que um presente da sua lista foi comprado, mas não de quem comprou.
-- 🔗 **Cadastro em segundos.** Cole o link da loja e a descrição, o preço e a foto aparecem sozinhos.
-- 📉 **Preço acompanhado.** O sistema guarda o histórico de preço e indica quando o produto está mais barato.
-- 📱 **Feito para o celular.** Instale como app e compartilhe um produto direto da loja para a sua lista.
-- 👨‍👩‍👧‍👦 **Para cada turma, um grupo.** Família, amigos do trabalho, amigo secreto: cada grupo com a sua lista e o seu link de convite.
+| 1. Crie o seu grupo | 2. Monte a sua lista | 3. Escolha e presenteie |
+|---|---|---|
+| Convide a família e os amigos pelo WhatsApp ou por um link. | Adicione produtos das suas lojas favoritas colando o link. | Veja os desejos de cada pessoa, compre na loja e marque como comprado. |
+
+Guia completo para quem vai usar: **[Manual do usuário](docs/USUARIO.md)**.
 
 ---
 
-## 🚀 Como funciona
+## 💡 Por que usar
 
-> Guia completo para quem vai usar: **[docs/USUARIO.md](docs/USUARIO.md)**
+- **Evite presentes repetidos.** Veja o que ainda está disponível e marque o que comprou, para o grupo saber o que já foi.
+- **Preserve a surpresa.** Você é avisado quando um presente da sua lista é comprado, mas não fica sabendo quem comprou.
+- **Economize tempo.** Cole o link do produto e a descrição, o preço e a foto são buscados automaticamente. Se a loja não permitir a leitura, complete os dados à mão.
+- **Acompanhe os preços.** Veja o histórico de cada presente e saiba quando ele está mais barato.
+- **Um grupo para cada ocasião.** Cada grupo tem as suas listas e o seu link de convite.
 
-1. **Crie um grupo** e convide a família pelo link ou pelo WhatsApp.
-2. **Monte a sua lista**: cole o link do produto (ou compartilhe do app da loja) e pronto.
-3. **Escolha quem presentear**: veja as listas dos outros, compre e marque como comprado.
+---
 
-<p align="center">
-  <img src="docs/images/adicionar-presente.png" alt="Adicionar presente colando o link" width="49%">
-  <img src="docs/images/meus-presentes.png" alt="Minha lista de presentes" width="49%">
-</p>
+## 🎉 Para todas as ocasiões
+
+| Ocasião | Como usar |
+|---|---|
+| Natal | Organizar os presentes da família |
+| Aniversários | Compartilhar sugestões do aniversariante |
+| Casamentos | Reunir em um grupo a lista dos noivos e os convidados |
+| Chá de bebê | Listar os itens que os pais precisam |
+| Chá de casa nova | Compartilhar o que falta na casa nova |
+| Confraternizações | Trocar listas entre amigos e colegas |
 
 ---
 
 ## ✨ Funcionalidades
 
-### 🎁 Lista de presentes
-- Auto-preenchimento pelo link do produto: descrição, preço e foto
+### Lista de presentes
+- Preenchimento automático pelo link do produto: descrição, preço e foto
 - Botão **Colar** e busca automática ao colar o link
-- Lojas com leitura específica: **Amazon** (inclusive links `amzn.to`), **Mercado Livre** (API oficial), **Kabum** e **Decathlon**
+- Leitura específica para **Amazon** (inclusive links `amzn.to`), **Mercado Livre** (API oficial), **KaBuM!** e **Decathlon**
 - Outras lojas: leitura pelas meta tags e pelos dados estruturados da página (schema.org), com preço em reais mesmo em sites que mostram dólar
 - Foto por upload, por link ou colando com Ctrl+V
 
-### 💰 Preços
-- Histórico e gráfico de evolução do preço de cada presente
-- Indicador de "temperatura" do preço (🔥 caiu, ➖ estável, ❄️ subiu)
+### Preços
+- Histórico e gráfico da evolução do preço de cada presente
+- Indicador de "temperatura" do preço (caiu, estável, subiu)
 - Pesquisa semanal automática de preços
 - Sugestões de onde comprar mais barato, com busca por IA
 
-### 👨‍👩‍👧‍👦 Grupos e família
+### Grupos
 - Vários grupos por pessoa, com troca rápida no topo da tela
 - Convite por link exclusivo ou WhatsApp
 - Dados isolados por grupo
-- Gerenciamento de membros
+- Gerenciamento de participantes
 
-### 🔔 Avisos
-- Notificações no site e **push no celular**
+### Avisos
+- Notificações no site e push no celular
 - E-mail de boas-vindas, de recuperação de senha e de "um presente seu foi comprado"
 
-### 📱 No celular
-- **PWA**: instale na tela inicial do Android, iOS ou computador
-- **Compartilhar para a lista**: no Android, compartilhe um produto do app da loja direto para a Lista de Presentes
-
-<p align="center">
-  <img src="docs/images/celular.png" alt="Lista de Presentes no celular" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/images/sugestoes.png" alt="Evolução de preço e sugestões de compra" width="560">
-</p>
-
-### 🔐 Conta
+### Conta
 - Login com e-mail ou com Google, Facebook, LinkedIn e Apple
 - Temas claros e escuros
 
+<p align="center">
+  <img src="docs/images/sugestoes.png" alt="Evolução do preço e sugestões de onde comprar" width="820">
+</p>
+
+> **Funções que dependem de configuração no servidor.** O cadastro, as listas e as compras funcionam sem nada extra. Já estas precisam de chaves ou serviços configurados:
+> login social (credenciais de cada provedor), sugestões por IA (chave de um serviço de IA, como o Gemini), e-mails (Brevo ou SMTP; sem eles, vão para o log),
+> notificações push (chaves VAPID e permissão no aparelho) e pesquisa semanal de preços (workflow agendado com `CRON_TOKEN`).
+> Veja a seção "Variáveis de ambiente" do [guia de instalação](docs/development/INSTALACAO.md).
+
 ---
 
-## 🛠️ Para desenvolvedores
+## 📱 Instale no celular
 
-**Stack:** Python 3.11+ · Django 5.2 LTS · PostgreSQL · Tailwind CSS + daisyUI · Render · GitHub Actions
+A Lista de Presentes é um **PWA**: abra o [site](https://lista-presentes-im4b.onrender.com) no navegador e use **Adicionar à tela inicial** (Android e iOS) ou **Instalar** (Chrome e Edge no computador).
 
-### Rodando localmente
+- **Compartilhar para a lista:** no Android, com o app instalado, compartilhe um produto do app da loja direto para a Lista de Presentes.
+- **Notificações push:** em **Notificações** (ou **Editar perfil**), toque em **Ativar** no cartão **Notificações neste aparelho**. No iPhone, instale o app na tela de início antes.
+
+---
+
+## 🛠️ Tecnologias
+
+Python 3.11+ · Django 5.2 LTS · PostgreSQL (Supabase) · Tailwind CSS + daisyUI · Render · GitHub Actions
+
+---
+
+## 💻 Rodando localmente
 
 ```bash
 git clone https://github.com/Maxwbh/Lista_de_Presentes.git
 cd Lista_de_Presentes
-python -m venv venv && source venv/bin/activate
+
+python -m venv venv
+source venv/bin/activate
+
 pip install -r requirements.txt
-USE_SQLITE=True python manage.py migrate
-USE_SQLITE=True python manage.py populate_test_data   # dados de exemplo (senha: senha123)
-USE_SQLITE=True python manage.py runserver
+
+mkdir -p data
+export USE_SQLITE=True
+
+python manage.py migrate
+python manage.py populate_test_data
+python manage.py runserver
 ```
 
-Acesse http://127.0.0.1:8000. Para PostgreSQL, Docker, deploy no Render, variáveis de ambiente, testes e solução de problemas, veja o **[guia de instalação](docs/development/INSTALACAO.md)**.
+<details>
+<summary><strong>Windows (PowerShell)</strong></summary>
 
-### Testes
+```powershell
+git clone https://github.com/Maxwbh/Lista_de_Presentes.git
+cd Lista_de_Presentes
+
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+
+New-Item -ItemType Directory -Force data | Out-Null
+$env:USE_SQLITE = "True"
+
+python manage.py migrate
+python manage.py populate_test_data
+python manage.py runserver
+```
+
+</details>
+
+### Dados de demonstração
+
+O `populate_test_data` cria um grupo com pessoas, presentes, preços e compras de exemplo.
+
+| Campo | Valor |
+|---|---|
+| Endereço | http://127.0.0.1:8000 |
+| E-mail | `joao.silva1@example.com` |
+| Senha | `senha123` |
+
+Os outros usuários seguem o mesmo padrão (`maria.santos2@example.com`, `pedro.oliveira3@example.com`…), todos com a senha `senha123`.
+
+> Dados fictícios, só para o ambiente local de desenvolvimento.
+
+Para PostgreSQL, Docker, deploy no Render, variáveis de ambiente e solução de problemas, veja o **[guia de instalação](docs/development/INSTALACAO.md)**.
+
+---
+
+## 🧪 Testes
 
 ```bash
 python manage.py test presentes
 ```
 
-O GitHub Actions roda os testes (Python 3.11 e 3.12), o lint e a verificação de segurança em cada PR.
+O GitHub Actions roda os testes (Python 3.11 e 3.12), o lint e a verificação de segurança nos pushes e pull requests para as branches `main` e `master`.
 
-### Documentação
+---
 
-| Assunto | Documento |
-|---|---|
-| Como usar o app (guia e perguntas frequentes) | [USUARIO.md](docs/USUARIO.md) |
-| Arquitetura, modelos e endpoints internos | [ARQUITETURA.md](docs/development/ARQUITETURA.md) |
-| Instalação, deploy, testes e manutenção | [INSTALACAO.md](docs/development/INSTALACAO.md) |
-| Deploy no Render | [RENDER.md](docs/deployment/RENDER.md) |
-| Docker | [DOCKER.md](docs/deployment/DOCKER.md) |
-| Banco de dados (Supabase) | [SUPABASE.md](docs/database/SUPABASE.md) |
-| Login social | [SOCIAL_LOGIN_CONFIG.md](docs/features/SOCIAL_LOGIN_CONFIG.md) |
-| Grupos | [SETUP_GRUPOS.md](docs/features/SETUP_GRUPOS.md) |
-| Temas (cores) | [TEMAS.md](docs/features/TEMAS.md) |
-| Keep-alive no Render Free | [KEEP_ALIVE.md](docs/features/KEEP_ALIVE.md) |
-| Logs de leitura dos sites e issues automáticas | [SCRAPING_LOGS.md](docs/features/SCRAPING_LOGS.md) |
-| Versionamento | [VERSIONAMENTO.md](docs/development/VERSIONAMENTO.md) |
-| Como contribuir | [CONTRIBUTING.md](docs/development/CONTRIBUTING.md) |
-| Uso da marca M&S no projeto | [MARCA.md](docs/development/MARCA.md) |
-| Histórico de mudanças | [CHANGELOG.md](CHANGELOG.md) |
+## 📚 Documentação
+
+**Para quem usa**
+
+- [Manual do usuário](docs/USUARIO.md): como usar o app e perguntas frequentes
+- [Grupos e participantes](docs/features/SETUP_GRUPOS.md)
+- [Temas e cores](docs/features/TEMAS.md)
+
+**Para quem desenvolve**
+
+- [Instalação, deploy, testes e manutenção](docs/development/INSTALACAO.md)
+- [Arquitetura, modelos e endpoints internos](docs/development/ARQUITETURA.md)
+- [Versionamento](docs/development/VERSIONAMENTO.md)
+- [Como contribuir](docs/development/CONTRIBUTING.md)
+- [Histórico de mudanças](CHANGELOG.md)
+
+<details>
+<summary><strong>Infraestrutura e integrações</strong></summary>
+
+- [Docker](docs/deployment/DOCKER.md)
+- [Deploy no Render](docs/deployment/RENDER.md)
+- [Banco de dados (Supabase)](docs/database/SUPABASE.md)
+- [Login social](docs/features/SOCIAL_LOGIN_CONFIG.md)
+- [Keep-alive no Render Free](docs/features/KEEP_ALIVE.md)
+- [Logs de leitura dos sites e issues automáticas](docs/features/SCRAPING_LOGS.md)
+
+</details>
+
+<details>
+<summary><strong>Marca e licença</strong></summary>
+
+- [Licença MIT](LICENSE)
+- [Uso da marca M&S no projeto](docs/development/MARCA.md)
+- [Código de conduta](CODE_OF_CONDUCT.md)
+
+</details>
 
 ---
 
@@ -142,17 +246,17 @@ O GitHub Actions roda os testes (Python 3.11 e 3.12), o lint e a verificação d
 Sugestões, problemas e pull requests são bem-vindos.
 
 - Encontrou um erro ou um site que não é lido direito? Abra uma [issue](https://github.com/Maxwbh/Lista_de_Presentes/issues).
-- Quer contribuir com código? Veja o [CONTRIBUTING.md](docs/development/CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
+- Quer contribuir com código? Veja o [guia de contribuição](docs/development/CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
 
 ---
 
 ## 👥 Autor
 
-**Maxwell Oliveira** (@maxwbh)
+**Maxwell Oliveira** ([@Maxwbh](https://github.com/Maxwbh/))
 
-- 📧 Email: [maxwbh@gmail.com](mailto:maxwbh@gmail.com)
-- 💻 GitHub: [@Maxwbh](https://github.com/Maxwbh/)
-- 💼 LinkedIn: [linkedin.com/in/maxwbh](https://www.linkedin.com/in/maxwbh/)
+- E-mail: [maxwbh@gmail.com](mailto:maxwbh@gmail.com)
+- GitHub: [github.com/Maxwbh](https://github.com/Maxwbh/)
+- LinkedIn: [linkedin.com/in/maxwbh](https://www.linkedin.com/in/maxwbh/)
 
 ---
 
@@ -174,6 +278,6 @@ incluídos nela — veja [MARCA.md](docs/development/MARCA.md).
   <img src="docs/images/marca/ms-assinatura-horizontal-fundo-claro-256.png" alt="M&S do Brasil" width="150">
 </picture>
 
-um projeto **M&S do Brasil** · [msbrasil.inf.br](http://msbrasil.inf.br)
+um projeto **M&S do Brasil** · [msbrasil.inf.br](https://msbrasil.inf.br)
 
 </div>
