@@ -31,6 +31,7 @@ urlpatterns = [
     path('usuarios/', views.lista_usuarios_view, name='lista_usuarios'),
     path('presentes-usuario/<int:user_id>/', views.presentes_usuario_view, name='presentes_usuario'),
     path('marcar-comprado/<int:pk>/', views.marcar_comprado_view, name='marcar_comprado'),
+    path('desfazer-compra/<int:pk>/', views.desfazer_compra_view, name='desfazer_compra'),
     
     # Notificações
     path('notificacoes/', views.notificacoes_view, name='notificacoes'),

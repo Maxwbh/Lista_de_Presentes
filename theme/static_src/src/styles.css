@@ -54,6 +54,20 @@
   .animate-fade-in  { animation: fadeIn  0.4s ease-out; }
   .animate-slide-up { animation: slideUp 0.4s ease-out both; }
 
+  /* Esqueleto de carregamento: o campo vira uma faixa que brilha enquanto
+     os dados chegam (texto e imagem ficam escondidos). */
+  .esqueleto {
+    color: transparent !important;
+    caret-color: transparent;
+    background-image: linear-gradient(90deg,
+      oklch(var(--b2)) 0%, oklch(var(--b3)) 40%, oklch(var(--b2)) 80%) !important;
+    background-size: 300% 100% !important;
+    animation: brilhoEsqueleto 1.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .esqueleto::placeholder { color: transparent; }
+  .esqueleto > * { visibility: hidden; }
+
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
@@ -66,6 +80,74 @@
 @keyframes slideUp {
   from { transform: translateY(16px); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes brilhoEsqueleto {
+  from { background-position: 100% 0; }
+  to   { background-position: 0 0; }
+}
+
+/* Avisos (toasts): descem ao entrar e sobem ao sair */
+@keyframes avisoEntra {
+  from { transform: translateY(-12px) scale(0.98); opacity: 0; }
+  to   { transform: translateY(0) scale(1);        opacity: 1; }
+}
+@keyframes avisoSai {
+  to { transform: translateY(-8px) scale(0.98); opacity: 0; }
+}
+@keyframes avisoPrazo {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+.aviso-app { animation: avisoEntra 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.aviso-app.saindo { animation: avisoSai 0.18s ease-in both; }
+.aviso-prazo {
+  transform-origin: left;
+  animation: avisoPrazo linear both;
+}
+
+/* Transição entre páginas (View Transitions entre documentos): a página
+   troca com um esmaecer curto; o topo e a navegação de baixo ficam parados.
+   Navegadores sem suporte trocam de página normalmente. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+.topo-app { view-transition-name: topo-app; }
+.nav-inferior { view-transition-name: nav-inferior; }
+
+/* Quem pediu ao sistema para reduzir o movimento não vê animações nem
+   transições (a regra vale para todas, inclusive as do daisyUI). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Alvos de toque: em tela de toque, botões pequenos ganham uma área de
+   toque invisível de pelo menos 44 px, sem mudar o tamanho que se vê. */
+@media (pointer: coarse) {
+  .btn-xs, .btn-sm { position: relative; }
+  .btn-xs::after, .btn-sm::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 @layer components {
@@ -106,9 +188,12 @@
     letter-spacing: 0.02em;
   }
 
-  /* Transição suave entre páginas */
-  main {
-    animation: fadeIn 0.3s ease-out;
+  /* Entrada suave da página nos navegadores sem View Transitions (nos
+     outros, a troca de página já esmaece) */
+  @supports not (view-transition-name: none) {
+    main {
+      animation: fadeIn 0.3s ease-out;
+    }
   }
 
   /* Dropdown com entrada animada */
@@ -129,11 +214,10 @@
     transform: scale(1.05);
   }
 
-  /* Focus ring acessível */
-  .btn:focus-visible,
-  .input:focus-visible,
-  .select:focus-visible,
-  .checkbox:focus-visible {
+  /* Anel de foco visível para quem navega pelo teclado: botões, links,
+     campos e qualquer elemento focável */
+  :where(a, button, summary, [tabindex], .btn, .input, .select, .textarea,
+         .checkbox, .radio, .toggle, .tab, .file-input):focus-visible {
     outline: 2px solid oklch(var(--p));
     outline-offset: 2px;
   }

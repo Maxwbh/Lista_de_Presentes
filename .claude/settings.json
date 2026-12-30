@@ -3,5 +3,11 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "env": {
+    "GIT_AUTHOR_NAME": "Maxwell Oliveira",
+    "GIT_AUTHOR_EMAIL": "maxwbh@gmail.com",
+    "GIT_COMMITTER_NAME": "Maxwell Oliveira",
+    "GIT_COMMITTER_EMAIL": "maxwbh@gmail.com"
   }
 }

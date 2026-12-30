@@ -49,7 +49,7 @@ Algumas lojas bloqueiam a leitura automática (por exemplo, anúncios do Mercado
 1. Vá em **Ver Presentes**. Você vê as listas dos outros membros do grupo, **por membro** ou **por produto**.
 2. Use a busca, a ordenação e o filtro de preço para encontrar algo.
 3. Toque em **Onde comprar**. Primeiro aparece a **loja que a pessoa escolheu** (o link que ela cadastrou); depois, outras lojas, do menor para o maior preço. Abra a loja com **Ir à loja**.
-4. Depois de comprar, toque em **Já comprei este presente** e confirme com **Sim, já comprei**.
+4. Depois de comprar, toque em **Já comprei este presente** e confirme com **Sim, já comprei**. Por alguns segundos aparece o botão **Desfazer**, para corrigir um toque por engano. O dono da lista só é avisado depois desse prazo.
 
 Assim, todo mundo vê que aquele presente já foi comprado e **ninguém compra repetido**.
 
@@ -104,7 +104,7 @@ Só as pessoas do mesmo grupo. Cada grupo tem os seus dados separados.
 Sim. Troque de grupo pelo seletor no topo da tela. A lista e os presentes mostrados são os do grupo ativo.
 
 **Marquei "Já comprei" por engano. E agora?**
-Peça para um administrador do grupo ou do site ajustar. O dono da lista só fica sabendo que o presente foi comprado, não por quem.
+Logo depois de marcar, toque em **Desfazer** no aviso do topo da tela (ele fica alguns segundos). Passado esse prazo, peça para um administrador do grupo ou do site ajustar. O dono da lista só fica sabendo que o presente foi comprado, não por quem.
 
 **O preço ou a foto vieram errados.**
 Edite o presente e corrija. Se for um problema da leitura do site, o sistema registra automaticamente para ser analisado.

@@ -1,6 +1,7 @@
 import contextlib
 import json
 import re
+import threading
 from datetime import datetime, timedelta
 from io import StringIO
 from unittest import mock
@@ -377,6 +378,152 @@ class ItemCompradoNaoPodeSerCompradoDeNovoTest(TestCase):
         meu.refresh_from_db()
         self.assertEqual(meu.status, 'ATIVO')
         self.assertEqual(Compra.objects.filter(presente=meu).count(), 0)
+
+
+class DesfazerCompraTest(TestCase):
+    """'Já comprei' pode ser desfeito por alguns segundos; o dono só é avisado depois."""
+
+    def setUp(self):
+        self.grupo = Grupo.objects.create(nome='Familia')
+        self.eu = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x', first_name='Eu')
+        self.dono = Usuario.objects.create_user(email='ana@exemplo.com', username='ana', password='x', first_name='Ana')
+        self.outro = Usuario.objects.create_user(email='bia@exemplo.com', username='bia', password='x', first_name='Bia')
+        for usuario in (self.eu, self.dono, self.outro):
+            GrupoMembro.objects.create(grupo=self.grupo, usuario=usuario)
+            usuario.grupo_ativo = self.grupo
+            usuario.save()
+        self.presente = Presente.objects.create(grupo=self.grupo, usuario=self.dono, descricao='Livro', preco='40.00')
+        self.client.force_login(self.eu)
+
+    def _comprar(self):
+        return self.client.post(reverse('marcar_comprado', args=[self.presente.pk]),
+                                HTTP_REFERER='http://testserver' + reverse('lista_usuarios'))
+
+    def _desfazer(self):
+        return self.client.post(reverse('desfazer_compra', args=[self.presente.pk]),
+                                HTTP_REFERER='http://testserver' + reverse('lista_usuarios'))
+
+    def _avisos_do_dono(self):
+        return Notificacao.objects.filter(usuario=self.dono).count()
+
+    def test_comprar_mostra_aviso_com_desfazer_e_nao_avisa_o_dono_na_hora(self):
+        resposta = self._comprar()
+        self.assertRedirects(resposta, reverse('lista_usuarios') + f'#presente-{self.presente.pk}',
+                             fetch_redirect_response=False)
+        self.assertEqual(self._avisos_do_dono(), 0)
+
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertIn('data-aviso-desfazer="Presente marcado como comprado!"', html)
+        self.assertIn(f'action="{reverse("desfazer_compra", args=[self.presente.pk])}"', html)
+        # A mensagem aparece uma vez só
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertNotIn('data-aviso-desfazer="', html)
+
+    def test_desfazer_no_prazo_volta_o_presente_e_nao_avisa_o_dono(self):
+        from .emails import agendar_avisos_da_compra
+        timers = []
+        with mock.patch('presentes.emails.threading.Timer.start', lambda t: timers.append(t)), \
+                self.captureOnCommitCallbacks(execute=True):
+            self._comprar()
+        self.assertEqual(len(timers), 1)
+        self.assertTrue(agendar_avisos_da_compra)
+
+        resposta = self._desfazer()
+        self.assertRedirects(resposta, reverse('lista_usuarios') + f'#presente-{self.presente.pk}',
+                             fetch_redirect_response=False)
+        self.presente.refresh_from_db()
+        self.assertEqual(self.presente.status, 'ATIVO')
+        self.assertFalse(Compra.objects.filter(presente=self.presente).exists())
+
+        # Passado o atraso, o aviso ao dono não sai: a compra foi desfeita
+        with mock.patch('presentes.emails.connection.close'):
+            timers[0].function()
+        self.assertEqual(self._avisos_do_dono(), 0)
+
+        html = self.client.get(reverse('lista_usuarios')).content.decode()
+        self.assertIn('Compra desfeita', html)
+
+    def test_sem_desfazer_o_dono_e_avisado_depois_do_prazo(self):
+        from .emails import ATRASO_AVISO_COMPRA, PRAZO_DESFAZER_COMPRA
+        self.assertGreater(ATRASO_AVISO_COMPRA, PRAZO_DESFAZER_COMPRA)
+        timers = []
+        with mock.patch('presentes.emails.threading.Timer.start', lambda t: timers.append(t)), \
+                self.captureOnCommitCallbacks(execute=True):
+            self._comprar()
+        self.assertEqual(timers[0].interval, ATRASO_AVISO_COMPRA)
+        with mock.patch('presentes.emails.connection.close'):
+            timers[0].function()
+        notificacao = Notificacao.objects.get(usuario=self.dono)
+        self.assertIn('Livro', notificacao.mensagem)
+        self.assertNotIn('Eu', notificacao.mensagem)
+
+    def test_aviso_que_ja_saiu_some_ao_desfazer(self):
+        from .emails import avisar_dono_da_compra
+        self._comprar()
+        avisar_dono_da_compra(Compra.objects.get(presente=self.presente).pk)
+        self.assertEqual(self._avisos_do_dono(), 1)
+        self._desfazer()
+        self.assertEqual(self._avisos_do_dono(), 0)
+
+    def test_fora_do_prazo_nao_desfaz(self):
+        from .emails import PRAZO_DESFAZER_COMPRA
+        self._comprar()
+        Compra.objects.filter(presente=self.presente).update(
+            data_compra=timezone.now() - timedelta(seconds=PRAZO_DESFAZER_COMPRA + 1))
+        self._desfazer()
+        self.presente.refresh_from_db()
+        self.assertEqual(self.presente.status, 'COMPRADO')
+        self.assertTrue(Compra.objects.filter(presente=self.presente).exists())
+
+    def test_so_quem_comprou_pode_desfazer(self):
+        self._comprar()
+        self.client.force_login(self.outro)
+        self._desfazer()
+        self.presente.refresh_from_db()
+        self.assertEqual(self.presente.status, 'COMPRADO')
+
+    def test_desfazer_so_por_post(self):
+        self._comprar()
+        resposta = self.client.get(reverse('desfazer_compra', args=[self.presente.pk]))
+        self.assertEqual(resposta.status_code, 405)
+
+
+class MovimentoEToqueTest(TestCase):
+    """Movimento reduzido, alvos de toque, foco visível, transição entre páginas e esqueleto."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.conf import settings
+        caminho = settings.BASE_DIR / 'theme' / 'static' / 'css' / 'dist' / 'styles.css'
+        cls.css = caminho.read_text(encoding='utf-8')
+
+    def test_css_respeita_reduzir_movimento(self):
+        self.assertRegex(self.css, r'@media \(prefers-reduced-motion:reduce\)\{[^@]*animation-duration:\.01ms!important')
+
+    def test_css_tem_transicao_entre_paginas_com_topo_e_navegacao_parados(self):
+        self.assertIn('@view-transition{navigation:auto}', self.css)
+        self.assertIn('view-transition-name:topo-app', self.css)
+        self.assertIn('view-transition-name:nav-inferior', self.css)
+
+    def test_css_amplia_alvo_de_toque_e_tem_foco_visivel(self):
+        self.assertIn('@media (pointer:coarse)', self.css)
+        self.assertIn('max(100%,44px)', self.css)
+        self.assertRegex(self.css, r':where\(a,button,[^)]*\):focus-visible\{outline:2px solid')
+
+    def test_css_tem_esqueleto_e_saida_dos_avisos(self):
+        self.assertIn('.esqueleto{', self.css)
+        self.assertIn('.aviso-app.saindo{', self.css)
+
+    def test_paginas_usam_o_topo_nomeado_e_o_esqueleto_na_busca(self):
+        usuario = Usuario.objects.create_user(email='eu@exemplo.com', username='eu', password='x', first_name='Eu')
+        grupo = Grupo.objects.create(nome='Familia')
+        GrupoMembro.objects.create(grupo=grupo, usuario=usuario)
+        usuario.grupo_ativo = grupo
+        usuario.save()
+        self.client.force_login(usuario)
+        html = self.client.get(reverse('adicionar_presente')).content.decode()
+        self.assertIn('class="topo-app ', html)
+        self.assertIn("esqueleto(true)", html)
 
 
 class RelevanciaDeResultadoTest(TestCase):
@@ -1645,7 +1792,11 @@ class EmailsTest(TestCase):
         (no PostgreSQL do CI isso quebra os testes seguintes).
         """
         def iniciar(thread):
-            thread._target(*thread._args, **thread._kwargs)
+            # Timer (aviso ao dono depois do prazo para desfazer) roda sem esperar
+            if isinstance(thread, threading.Timer):
+                thread.function(*thread.args, **thread.kwargs)
+            else:
+                thread._target(*thread._args, **thread._kwargs)
         with mock.patch('presentes.emails.connection.close'), \
                 mock.patch('presentes.emails.threading.Thread.start', iniciar), \
                 self.captureOnCommitCallbacks(execute=True):

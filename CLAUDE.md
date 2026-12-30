@@ -2,13 +2,16 @@
 
 ## Commits e PRs
 
-- Autor de todos os commits: `Maxwell Oliveira <maxwbh@gmail.com>`.
-  Antes de commitar, configure:
-  `git config user.name "Maxwell Oliveira" && git config user.email "maxwbh@gmail.com"`
-- Não fazer nenhuma referência a IA, Claude, Anthropic ou qualquer outro
-  assistente/ferramenta de IA em mensagens de commit, títulos e descrições
-  de PR e comentários no GitHub. Isso inclui linhas `Co-Authored-By`,
-  `Claude-Session`, rodapés "Generated with ..." e links de sessão.
+As regras de autoria e de atribuição são aplicadas por configuração e pelo CI,
+não por este arquivo:
+
+- `.claude/settings.json`: identidade do Git (`GIT_AUTHOR_*`/`GIT_COMMITTER_*`)
+  e atribuição automática desligada.
+- `.github/workflows/guarda-commits.yml`: o PR falha se algum commit tiver
+  autor ou committer fora da lista permitida, ou se commits, título ou corpo
+  do PR tiverem referência a IA.
+- `.github/workflows/guarda-comentarios.yml`: avisa quando um comentário no
+  PR tem referência a IA.
 
 ## Issues
 

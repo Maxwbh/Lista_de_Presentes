@@ -42,7 +42,7 @@
 
     {% if user.is_authenticated %}
     <!-- Navbar -->
-    <nav class="sticky top-0 z-50 bg-base-100/90 backdrop-blur-lg border-b border-base-300/40">
+    <nav class="topo-app sticky top-0 z-50 bg-base-100/90 backdrop-blur-lg border-b border-base-300/40">
         <div class="max-w-7xl mx-auto px-4 h-14 flex items-center gap-3">
 
             <!-- Logo -->
@@ -188,10 +188,22 @@
     {% if messages %}
     <div class="container mx-auto px-4 mt-4 space-y-2">
         {% for message in messages %}
+        {% if 'desfazer' in message.extra_tags %}
+        {# Compra recém-marcada: com JS vira um aviso flutuante com "Desfazer" e prazo; sem JS, fica o alerta com o botão #}
+        <div role="status" class="alert alert-success animate-fade-in" data-aviso-desfazer="{{ message.message }}">
+            <i class="bi bi-check-circle-fill"></i>
+            <span class="flex-1">{{ message.message }}</span>
+            <form method="post" action="{% url 'desfazer_compra' request.session.compra_desfazivel|default:0 %}" data-form-desfazer>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm rounded-xl">Desfazer</button>
+            </form>
+        </div>
+        {% else %}
         <div role="alert" class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} animate-fade-in">
             <i class="bi bi-{% if message.tags == 'error' %}x-circle{% elif message.tags == 'success' %}check-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}-fill"></i>
             <span>{{ message }}</span>
         </div>
+        {% endif %}
         {% endfor %}
     </div>
     {% endif %}
@@ -370,14 +382,22 @@
                 const [classe, simbolo] = tiposAviso[opcoes.tipo] || tiposAviso.info;
                 const caixa = document.createElement('div');
                 caixa.setAttribute('role', opcoes.tipo === 'erro' ? 'alert' : 'status');
-                caixa.className = 'flex items-center gap-3 w-full bg-base-100 text-base-content border border-base-300 shadow-xl rounded-2xl pl-4 pr-2 py-3 text-sm pointer-events-auto animate-fade-in';
+                caixa.className = 'aviso-app relative overflow-hidden flex items-center gap-3 w-full bg-base-100 text-base-content border border-base-300 shadow-xl rounded-2xl pl-4 pr-2 py-3 text-sm pointer-events-auto';
                 const i = document.createElement('i');
                 i.className = 'bi ' + simbolo + ' text-xl shrink-0 ' + classe;
                 const span = document.createElement('span');
                 span.className = 'flex-1 text-left whitespace-pre-line break-words';
                 span.textContent = texto;
                 caixa.append(i, span);
-                const fechar = () => caixa.remove();
+                let fechado = false;
+                // Sai com animação; sem animação (movimento reduzido) sai na hora
+                const fechar = () => {
+                    if (fechado) return;
+                    fechado = true;
+                    caixa.classList.add('saindo');
+                    caixa.addEventListener('animationend', () => caixa.remove(), { once: true });
+                    setTimeout(() => caixa.remove(), 400);
+                };
                 if (opcoes.acao) {
                     const b = document.createElement('button');
                     b.type = 'button';
@@ -393,8 +413,17 @@
                 x.innerHTML = '<i class="bi bi-x-lg"></i>';
                 x.addEventListener('click', fechar);
                 caixa.append(x);
+                // Aviso com ação fica até o toque, a menos que tenha prazo
+                // (ex.: "Desfazer"); o prazo aparece como uma barra que encolhe
+                const prazo = opcoes.acao ? opcoes.duracao : (opcoes.duracao || 4500);
+                if (prazo && opcoes.acao) {
+                    const barra = document.createElement('div');
+                    barra.className = 'aviso-prazo absolute left-0 bottom-0 h-1 w-full bg-primary/40';
+                    barra.style.animationDuration = prazo + 'ms';
+                    caixa.append(barra);
+                }
                 avisos.append(caixa);
-                if (!opcoes.acao) setTimeout(fechar, opcoes.duracao || 4500);
+                if (prazo) setTimeout(fechar, prazo);
                 return fechar;
             }
 
@@ -420,6 +449,20 @@
                 if (typeof form.requestSubmit === 'function') form.requestSubmit(e.submitter || undefined);
                 else form.submit();
             }, true);
+
+            // "Presente marcado como comprado" com prazo para desfazer
+            document.querySelectorAll('[data-aviso-desfazer]').forEach(function (alerta) {
+                const form = alerta.querySelector('[data-form-desfazer]');
+                const texto = alerta.dataset.avisoDesfazer;
+                document.body.append(form);
+                form.hidden = true;
+                alerta.remove();
+                avisar(texto, {
+                    tipo: 'sucesso',
+                    duracao: 12000,
+                    acao: { texto: 'Desfazer', aoClicar: () => form.submit() },
+                });
+            });
 
             return { confirmar, avisar };
         })();
