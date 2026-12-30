@@ -447,10 +447,16 @@
         loadingInfo.className = 'alert alert-info mt-3 rounded-xl text-sm';
         loadingInfo.innerHTML = '<i class="bi bi-hourglass-split"></i> Buscando informações do produto...';
 
-        // Mostrar loading
+        // Mostrar loading: os campos que a busca preenche viram esqueleto
         loadingInfo.style.display = 'flex';
         btnBuscarInfo.disabled = true;
         btnBuscarInfo.innerHTML = '<span class="loading loading-spinner loading-sm mr-2"></span>Buscando...';
+        const camposDaBusca = [descricaoInput, precoInput, document.getElementById('drop-area')].filter(Boolean);
+        const esqueleto = (ligar) => camposDaBusca.forEach(c => {
+            c.classList.toggle('esqueleto', ligar);
+            if (ligar) c.setAttribute('aria-busy', 'true'); else c.removeAttribute('aria-busy');
+        });
+        esqueleto(true);
 
         try {
             const formData = new FormData();
@@ -466,6 +472,8 @@
             });
 
             const data = await response.json();
+            // Antes de perguntar se troca o que foi digitado, os campos voltam a aparecer
+            esqueleto(false);
 
             if (!response.ok) {
                 throw new Error(data.error || 'Erro ao buscar informações');
@@ -544,6 +552,7 @@
                 loadingInfo.innerHTML = '<i class="bi bi-hourglass-split"></i> Buscando informações do produto...';
             }, 5000);
         } finally {
+            esqueleto(false);
             btnBuscarInfo.disabled = false;
             btnBuscarInfo.innerHTML = '<i class="bi bi-search"></i> Buscar Informações';
         }

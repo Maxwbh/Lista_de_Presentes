@@ -97,5 +97,48 @@ def agendar_boas_vindas(usuario):
     _depois_do_commit(email_boas_vindas, usuario.pk)
 
 
-def agendar_presente_comprado(presente):
-    _depois_do_commit(email_presente_comprado, presente.pk)
+# Quem marca "Já comprei" tem alguns segundos para desfazer. O dono da lista
+# só é avisado (notificação no app, push e e-mail) depois desse prazo, e só se
+# a compra continuar valendo, para não receber aviso de uma compra desfeita.
+PRAZO_DESFAZER_COMPRA = 15  # segundos para o comprador desfazer
+ATRASO_AVISO_COMPRA = 20    # segundos até avisar o dono (maior que o prazo)
+
+
+def mensagem_presente_comprado(presente):
+    return f'🎁 Um dos seus presentes foi comprado: {presente.descricao[:50]}!'
+
+
+def avisar_dono_da_compra(compra_id):
+    """Notificação (que dispara o push) e e-mail ao dono, se a compra ainda existir."""
+    from .models import Compra, Notificacao
+
+    compra = Compra.objects.select_related('presente').filter(pk=compra_id).first()
+    if not compra:
+        return False
+    presente = compra.presente
+    Notificacao.objects.create(
+        grupo=compra.grupo,
+        usuario_id=presente.usuario_id,
+        mensagem=mensagem_presente_comprado(presente),
+    )
+    if email_configurado():
+        email_presente_comprado(presente.pk)
+    return True
+
+
+def agendar_avisos_da_compra(compra):
+    """Avisa o dono depois do prazo para desfazer, em segundo plano."""
+    def executar():
+        try:
+            avisar_dono_da_compra(compra.pk)
+        except Exception:
+            logger.exception('Falha ao avisar o dono da compra %s', compra.pk)
+        finally:
+            connection.close()
+
+    def iniciar():
+        timer = threading.Timer(ATRASO_AVISO_COMPRA, executar)
+        timer.daemon = True
+        timer.start()
+
+    transaction.on_commit(iniciar)

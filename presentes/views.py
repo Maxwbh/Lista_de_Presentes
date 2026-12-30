@@ -1102,31 +1102,63 @@ def marcar_comprado_view(request, pk):
     presente.save()
 
     # Registrar compra
-    Compra.objects.create(
+    compra = Compra.objects.create(
         grupo=grupo_ativo,
         presente=presente,
         comprador=request.user
     )
 
-    # Criar notificação
-    Notificacao.objects.create(
-        grupo=grupo_ativo,
-        usuario=presente.usuario,
-        mensagem=f'🎁 Um dos seus presentes foi comprado: {presente.descricao[:50]}!'
-    )
-    from .emails import agendar_presente_comprado
-    agendar_presente_comprado(presente)
+    # O dono é avisado (notificação, push e e-mail) depois do prazo para
+    # desfazer, e só se a compra continuar valendo
+    from .emails import agendar_avisos_da_compra
+    agendar_avisos_da_compra(compra)
 
-    messages.success(request, 'Presente marcado como comprado!')
+    # O aviso de sucesso vem com "Desfazer" por alguns segundos
+    request.session['compra_desfazivel'] = presente.pk
+    messages.success(request, 'Presente marcado como comprado!', extra_tags='desfazer')
+    return _voltar_para_o_presente(request, presente)
 
-    # Retornar para a página anterior (lista_usuarios se veio de lá)
-    # Volta para a mesma lista, já no presente comprado (a página não sobe ao topo)
+
+def _voltar_para_o_presente(request, presente):
+    """Volta para a mesma lista, já no presente (a página não sobe ao topo)."""
     referer = request.META.get('HTTP_REFERER') or ''
     if '/usuarios/' in referer:
         destino = reverse('lista_usuarios')
     else:
         destino = reverse('presentes_usuario', args=[presente.usuario_id])
     return redirect(f'{destino}#presente-{presente.pk}')
+
+
+@requer_grupo_ativo
+@require_POST
+@transaction.atomic
+def desfazer_compra_view(request, pk):
+    """Desfaz um "Já comprei" marcado há poucos segundos pela própria pessoa."""
+    from .emails import PRAZO_DESFAZER_COMPRA, mensagem_presente_comprado
+
+    compra = (Compra.objects.select_for_update().select_related('presente')
+              .filter(presente_id=pk, presente__grupo=request.user.grupo_ativo, comprador=request.user)
+              .first())
+    if not compra:
+        messages.error(request, 'Não há compra sua deste presente para desfazer.')
+        return redirect('lista_usuarios')
+    presente = compra.presente
+    if timezone.now() - compra.data_compra > timedelta(seconds=PRAZO_DESFAZER_COMPRA):
+        messages.warning(request, 'O prazo para desfazer acabou. Peça a um administrador do grupo para ajustar.')
+        return _voltar_para_o_presente(request, presente)
+
+    data_compra = compra.data_compra
+    compra.delete()
+    presente.status = 'ATIVO'
+    presente.save(update_fields=['status'])
+    # Se o aviso ao dono já tiver saído, ele some da lista de notificações
+    Notificacao.objects.filter(
+        usuario_id=presente.usuario_id, mensagem=mensagem_presente_comprado(presente),
+        data_notificacao__gte=data_compra,
+    ).delete()
+    request.session.pop('compra_desfazivel', None)
+    messages.info(request, 'Compra desfeita. O presente voltou a ficar disponível.')
+    return _voltar_para_o_presente(request, presente)
 
 @requer_grupo_ativo
 def notificacoes_view(request):

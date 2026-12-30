@@ -188,6 +188,17 @@ O workflow [`tests.yml`](../../.github/workflows/tests.yml) roda em push e PR pa
 - Lint: flake8 (erros de sintaxe/nomes indefinidos), black e isort, em modo informativo (`continue-on-error`).
 - Segurança: safety e bandit, também informativos.
 
+O workflow [`guarda-commits.yml`](../../.github/workflows/guarda-commits.yml) roda em todo PR para `main` (inclusive quando o título ou a descrição são editados) e tem dois jobs:
+
+- **Autor dos commits:** falha se algum commit do PR tiver autor ou committer fora da lista permitida (`AUTORES_PERMITIDOS` e `COMMITTERS_PERMITIDOS`, no topo do arquivo). O committer do GitHub é aceito para commits feitos pelo site.
+- **Sem referências a IA:** falha se a mensagem ou a identidade de algum commit, o título ou a descrição do PR tiverem marcas de assistente de IA (linhas de co-autoria, rodapés automáticos, links de sessão).
+
+O [`guarda-comentarios.yml`](../../.github/workflows/guarda-comentarios.yml) confere os comentários e revisões publicados no PR e avisa se algum tiver essas marcas. Ele roda fora do check do PR, então só avisa e não bloqueia o merge.
+
+Para os dois jobs do `guarda-commits.yml` bloquearem o merge, marque-os como obrigatórios em **Settings → Branches → main → Require status checks to pass**.
+
+O `.claude/settings.json` define a identidade do Git e desliga a atribuição automática nas sessões do Claude Code deste repositório.
+
 ---
 
 ## ⏰ Workflows agendados

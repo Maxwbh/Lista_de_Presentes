@@ -1,0 +1,127 @@
+# Guarda dos commits e do PR: autor válido e nenhuma referência a IA.
+#
+# Arquivo separado do tests.yml de propósito: o tipo `edited` precisa estar
+# no gatilho (sem ele, abrir o PR limpo e colar a marca depois deixaria o
+# check verde), e no tests.yml ele faria a suíte inteira rodar a cada edição
+# da descrição.
+#
+# Para bloquear o merge, marque os dois jobs como obrigatórios na proteção da
+# branch main (Settings > Branches > Require status checks).
+name: Guarda de commits
+
+on:
+  pull_request:
+    branches: [ main, master ]
+    types: [ opened, edited, reopened, synchronize, ready_for_review ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # E-mails aceitos como autor (regex, sem diferenciar maiúsculas). O endereço
+  # noreply do GitHub cobre commits feitos pelo site com o e-mail privado.
+  AUTORES_PERMITIDOS: '^maxwbh@gmail\.com$|^([0-9]+\+)?maxwbh@users\.noreply\.github\.com$'
+  # Committer: os mesmos, mais o GitHub (commits feitos pelo site).
+  COMMITTERS_PERMITIDOS: '^maxwbh@gmail\.com$|^([0-9]+\+)?maxwbh@users\.noreply\.github\.com$|^noreply@github\.com$'
+  # Mesmo padrão do projeto Gestao-Contrato. `\[?` cobre o rodapé em markdown
+  # e `claude\.(ai|com)` cobre os dois domínios.
+  AI_PATTERN: 'claude\.(ai|com)|anthropic\.com|openai\.com|chatgpt\.com|gemini\.google\.com|bard\.google\.com|copilot\.(microsoft|github)\.com|grok\.x\.com|mistral\.ai|perplexity\.ai|[Cc]laude-[Ss]ession|[Cc]o-[Aa]uthored-[Bb]y:.*(laude|opilot|hatGPT|emini|nthropic)|[Gg]enerated (by|with) *\[?(AI|Claude|ChatGPT|Copilot|Gemini|Grok|GPT)|[Pp]owered by *\[?(AI|Claude|OpenAI|ChatGPT)'
+
+jobs:
+  autor:
+    name: Autor dos commits
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Conferir autor e committer de cada commit do PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          COMMITS=$(git log "$(git merge-base "$BASE" "$HEAD")..$HEAD" --format='%H')
+          [ -z "$COMMITS" ] && echo "✅ Nenhum commit novo." && exit 0
+
+          FOUND=0
+          for sha in $COMMITS; do
+            AUTOR_EMAIL=$(git log -1 --format='%ae' "$sha")
+            COMMITTER_EMAIL=$(git log -1 --format='%ce' "$sha")
+            if ! printf '%s\n' "$AUTOR_EMAIL" | grep -qiE "$AUTORES_PERMITIDOS"; then
+              echo "❌ ${sha:0:7} autor inválido: $(git log -1 --format='%an <%ae>' "$sha")"
+              FOUND=1
+            fi
+            if ! printf '%s\n' "$COMMITTER_EMAIL" | grep -qiE "$COMMITTERS_PERMITIDOS"; then
+              echo "❌ ${sha:0:7} committer inválido: $(git log -1 --format='%cn <%ce>' "$sha")"
+              FOUND=1
+            fi
+          done
+          if [ "$FOUND" -ne 0 ]; then
+            echo
+            echo "Os commits devem ser de Maxwell Oliveira <maxwbh@gmail.com>. Para corrigir:"
+            echo '  git config user.name "Maxwell Oliveira" && git config user.email "maxwbh@gmail.com"'
+            echo "  git rebase --exec 'git commit --amend --no-edit --reset-author' origin/main"
+            exit 1
+          fi
+          echo "✅ Todos os commits são de autor válido."
+
+  sem-ia:
+    name: Sem referências a IA
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Verificar commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          COMMITS=$(git log "$(git merge-base "$BASE" "$HEAD")..$HEAD" --format='%H')
+          [ -z "$COMMITS" ] && echo "✅ Nenhum commit novo." && exit 0
+
+          # A identidade entra na varredura junto com a mensagem: um commit de
+          # texto limpo assinado por um bot não aparece para quem lê só o corpo.
+          FOUND=0
+          for sha in $COMMITS; do
+            ALVO=$(git log -1 --format='%B%n%an <%ae>%n%cn <%ce>' "$sha")
+            if printf '%s\n' "$ALVO" | grep -qiE "$AI_PATTERN"; then
+              echo "❌ ${sha:0:7} contém referência a IA:"
+              printf '%s\n' "$ALVO" | grep -iE "$AI_PATTERN" | sed 's/^/    /'
+              FOUND=1
+            fi
+          done
+          if [ "$FOUND" -ne 0 ]; then
+            echo "Reescreva os commits sem essas marcas, conferindo também --author e --committer."
+            exit 1
+          fi
+          echo "✅ Commits sem referências a IA."
+
+      - name: Verificar título e corpo do PR
+        env:
+          # Sempre por variável de ambiente, nunca interpolado no script:
+          # o texto do PR fecharia as aspas do shell.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          FOUND=0
+          conferir() {
+            if printf '%s\n' "$2" | grep -qiE "$AI_PATTERN"; then
+              echo "❌ $1 do PR contém referência a IA:"
+              printf '%s\n' "$2" | grep -iE "$AI_PATTERN" | sed 's/^/    /'
+              FOUND=1
+            fi
+          }
+          conferir "Título" "$PR_TITLE"
+          conferir "Corpo" "$PR_BODY"
+          if [ "$FOUND" -ne 0 ]; then
+            echo "Edite o PR removendo as marcas. O rodapé automático pode reaparecer"
+            echo "a cada publicação, então confira de novo depois de salvar."
+            exit 1
+          fi
+          echo "✅ PR sem referências a IA."
